@@ -27,7 +27,7 @@ import {
   relTime,
 } from "@/lib/launcher/format";
 import { useLauncher } from "@/lib/launcher/store";
-import { ClientOverlay } from "@/components/launcher/ClientSession";
+import { ClientOverlay } from "@/components/launcher/ClientSession";\nimport { FFlagEditor } from "@/components/launcher/FFlagEditor";
 import {
   fieldClass,
   ghostBtn,
@@ -38,7 +38,7 @@ import {
   ToggleRow,
 } from "@/components/launcher/chrome";
 
-type Tab = "instances" | "builds" | "profiles" | "places" | "setup";
+type Tab = "fflags" | "instances" | "builds" | "profiles" | "places" | "setup";
 
 const TABS: { id: Tab; label: string; icon: typeof Boxes }[] = [
   { id: "instances", label: "Instances", icon: Boxes },
@@ -59,7 +59,7 @@ function useNow() {
 
 export function LauncherApp() {
   const running = useLauncher((s) => s.running);
-  const [tab, setTab] = useState<Tab>("instances");
+  const [tab, setTab] = useState<Tab>("fflags");
   const [editId, setEditId] = useState<string | null>(null);
 
   if (running) return <ClientOverlay />;
@@ -72,7 +72,7 @@ export function LauncherApp() {
             <Mark className="size-9" />
             <div>
               <p className="font-semibold leading-none">Vela</p>
-              <p className="mt-1 text-xs text-muted">Roblox instances</p>
+              <p className="mt-1 text-xs text-muted">FFlag configuration</p>
             </div>
           </div>
           <nav className="mt-8 flex flex-1 flex-col gap-1">
@@ -81,7 +81,7 @@ export function LauncherApp() {
             ))}
           </nav>
           <p className="px-2 text-xs leading-relaxed text-muted">
-            Each boot is a client inside Vela, with its own folder when isolation is on.
+            Manage independent FFlag profiles without modifying Roblox.
           </p>
         </aside>
         <div className="min-w-0 flex-1 pb-20 md:pb-0">
@@ -92,14 +92,14 @@ export function LauncherApp() {
               <p className="mt-1 text-xs text-muted">Roblox instances</p>
             </div>
           </header>
-          {tab === "instances" ? <InstancesView onEdit={setEditId} /> : null}
+          {tab === "fflags" ? <FFlagEditor /> : null}\n          {tab === "instances" ? <InstancesView onEdit={setEditId} /> : null}
           {tab === "builds" ? <BuildsView onCreated={() => setTab("instances")} /> : null}
           {tab === "profiles" ? <ProfilesView /> : null}
           {tab === "places" ? <PlacesView /> : null}
           {tab === "setup" ? <SetupView /> : null}
         </div>
       </div>
-      <nav className="nav-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-panel md:hidden">
+      <nav className="nav-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-panel md:hidden">
         {TABS.map((item) => (
           <NavButton key={item.id} item={item} active={tab === item.id} onSelect={setTab} compact />
         ))}

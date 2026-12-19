@@ -1,0 +1,172 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, FileUp, Plus, Search, SlidersHorizontal, Trash2, Check, AlertTriangle } from "lucide-react";
+
+type FlagValue = string | number | boolean;
+type Flag = { key: string; value: FlagValue };
+type Profile = { id: string; name: string; flags: Flag[]; updatedAt: number };
+type SavedData = { schema: 1; activeId: string; profiles: Profile[] };
+
+const STORAGE_KEY = "vela-fflags-editor-v1";
+const newId = () => globalThis.crypto?.randomUUID?.() ?? ("profile-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+const starter = (): SavedData => {
+  const id = newId();
+  return { schema: 1, activeId: id, profiles: [{ id, name: "Default", flags: [], updatedAt: Date.now() }] };
+};
+const validFlagKey = (key: string) => /^[A-Za-z][A-Za-z0-9_]{0,127}$/.test(key);
+const isFlagValue = (value: unknown): value is FlagValue =>
+  typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
+
+function parseImport(raw: unknown): Flag[] {
+  const candidate = raw && typeof raw === "object" && "flags" in raw ? (raw as { flags: unknown }).flags : raw;
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) throw new Error("The file must contain a JSON object of flag names and values.");
+  const entries = Object.entries(candidate as Record<string, unknown>);
+  if (entries.length > 1000) throw new Error("This file contains too many flags (maximum 1,000).");
+  return entries.map(([key, value]) => {
+    if (!validFlagKey(key) || !isFlagValue(value)) throw new Error("Invalid flag or value: " + key);
+    return { key, value };
+  });
+}
+
+export function FFlagEditor() {
+  const [data, setData] = useState<SavedData>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return starter();
+      const parsed = JSON.parse(raw) as SavedData;
+      if (parsed.schema !== 1 || !Array.isArray(parsed.profiles) || !parsed.profiles.length) return starter();
+      const profiles = parsed.profiles.filter(p => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.flags));
+      return profiles.length ? { schema: 1, activeId: profiles.some(p => p.id === parsed.activeId) ? parsed.activeId : profiles[0].id, profiles } : starter();
+    } catch { return starter(); }
+  });
+  const [query, setQuery] = useState("");
+  const [keyInput, setKeyInput] = useState("");
+  const [valueInput, setValueInput] = useState("");
+  const [valueType, setValueType] = useState<"string" | "number" | "boolean">("boolean");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }, [data]);
+
+  const active = data.profiles.find(p => p.id === data.activeId) ?? data.profiles[0];
+  const updateActive = (patch: Partial<Profile>) => setData(current => ({
+    ...current, profiles: current.profiles.map(p => p.id === active.id ? { ...p, ...patch, updatedAt: Date.now() } : p),
+  }));
+  const visibleFlags = useMemo(() => active.flags.filter(flag => flag.key.toLowerCase().includes(query.trim().toLowerCase())).sort((a, b) => a.key.localeCompare(b.key)), [active.flags, query]);
+
+  const addFlag = () => {
+    const key = keyInput.trim();
+    if (!validFlagKey(key)) { setError("Use letters, numbers and underscores; the name must start with a letter."); return; }
+    if (active.flags.some(flag => flag.key === key)) { setError("That flag already exists in this profile."); return; }
+    let value: FlagValue;
+    if (valueType === "boolean") value = valueInput === "true";
+    else if (valueType === "number") {
+      value = Number(valueInput);
+      if (!valueInput.trim() || !Number.isFinite(value)) { setError("Enter a valid number."); return; }
+    } else value = valueInput;
+    updateActive({ flags: [...active.flags, { key, value }] });
+    setKeyInput(""); setValueInput(""); setError(""); setNotice("Flag added to this Vela profile.");
+  };
+
+  const createProfile = () => {
+    const name = profileName.trim();
+    if (!name) return;
+    const profile = { id: newId(), name: name.slice(0, 32), flags: [], updatedAt: Date.now() };
+    setData(current => ({ ...current, activeId: profile.id, profiles: [...current.profiles, profile] }));
+    setProfileName(""); setError(""); setNotice("New empty profile created.");
+  };
+
+  const exportProfile = () => {
+    const payload = { app: "Vela FFlags", schema: 1, exportedAt: new Date().toISOString(), profile: active.name, flags: Object.fromEntries(active.flags.map(f => [f.key, f.value])) };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+    const anchor = document.createElement("a"); anchor.href = url;
+    anchor.download = "vela-" + (active.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "profile") + ".json";
+    anchor.click(); URL.revokeObjectURL(url); setNotice("Profile exported as JSON.");
+  };
+
+  const importProfile = async (file?: File) => {
+    if (!file) return;
+    try {
+      const flags = parseImport(JSON.parse(await file.text()));
+      updateActive({ flags }); setError(""); setNotice("Imported " + flags.length + " flags into " + active.name + ".");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not read this JSON file."); }
+    finally { if (fileRef.current) fileRef.current.value = ""; }
+  };
+
+  const updateFlagValue = (key: string, raw: string, type: "string" | "number" | "boolean") => {
+    let value: FlagValue = raw;
+    if (type === "boolean") value = raw === "true";
+    if (type === "number") value = Number(raw);
+    updateActive({ flags: active.flags.map(f => f.key === key ? { ...f, value } : f) });
+  };
+
+  return (
+    <section className="px-4 py-5 md:px-8 md:py-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 text-accent"><SlidersHorizontal className="size-4" /><span className="text-xs font-semibold uppercase tracking-widest">Independent configuration</span></div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">FFlag Editor</h1>
+          <p className="mt-1 max-w-xl text-sm text-muted">Create and manage local Roblox flag profiles. Editing here does not modify Roblox or apply flags to the game.</p>
+        </div>
+        <span className="rounded-lg border border-line px-3 py-2 font-mono text-xs text-muted">{active.flags.length} flags · {data.profiles.length} profiles</span>
+      </header>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.75fr)]">
+        <div className="rounded-2xl border border-line bg-panel p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div><p className="text-xs uppercase tracking-wider text-muted">Current profile</p><h2 className="mt-1 text-lg font-semibold">{active.name}</h2></div>
+            <select aria-label="Select FFlag profile" value={active.id} onChange={e => setData(current => ({ ...current, activeId: e.target.value }))} className="max-w-44 rounded-xl border border-line bg-ink px-3 py-2 text-sm">
+              {data.profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button className="rounded-xl border border-line px-3 py-2 text-sm hover:bg-raised" onClick={exportProfile}><Download className="mr-1 inline size-4" />Export JSON</button>
+            <button className="rounded-xl border border-line px-3 py-2 text-sm hover:bg-raised" onClick={() => fileRef.current?.click()}><FileUp className="mr-1 inline size-4" />Import JSON</button>
+            <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={e => void importProfile(e.target.files?.[0])} />
+            <button className="rounded-xl border border-line px-3 py-2 text-sm text-red-300 hover:bg-raised" disabled={data.profiles.length < 2} onClick={() => {
+              if (data.profiles.length < 2) return;
+              const remaining = data.profiles.filter(p => p.id !== active.id);
+              setData(current => ({ ...current, profiles: remaining, activeId: remaining[0].id })); setNotice("Profile deleted.");
+            }}><Trash2 className="mr-1 inline size-4" />Delete profile</button>
+          </div>
+          <div className="mt-5 border-t border-line pt-4">
+            <h3 className="font-medium">Create a flag</h3>
+            <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_130px_1fr]">
+              <input value={keyInput} onChange={e => setKeyInput(e.target.value)} placeholder="FlagName" aria-label="Flag name" className="min-w-0 rounded-xl border border-line bg-ink px-3 py-3 text-sm" />
+              <select value={valueType} onChange={e => setValueType(e.target.value as typeof valueType)} aria-label="Flag value type" className="rounded-xl border border-line bg-ink px-3 py-3 text-sm"><option value="boolean">Boolean</option><option value="number">Number</option><option value="string">String</option></select>
+              {valueType === "boolean" ? <select value={valueInput || "false"} onChange={e => setValueInput(e.target.value)} aria-label="Boolean flag value" className="rounded-xl border border-line bg-ink px-3 py-3 text-sm"><option value="false">false</option><option value="true">true</option></select> : <input value={valueInput} onChange={e => setValueInput(e.target.value)} placeholder={valueType === "number" ? "0" : "Value"} aria-label="Flag value" className="min-w-0 rounded-xl border border-line bg-ink px-3 py-3 text-sm" />}
+            </div>
+            <button onClick={addFlag} className="mt-3 w-full rounded-xl bg-accent px-4 py-3 font-semibold text-accent-ink"><Plus className="mr-1 inline size-4" />Add flag</button>
+          </div>
+          <div className="mt-5 flex items-center gap-2 rounded-xl border border-line bg-ink px-3"><Search className="size-4 text-muted" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search flags..." aria-label="Search flags" className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none" /></div>
+          <div className="mt-3 space-y-2">
+            {visibleFlags.length === 0 ? <p className="rounded-xl border border-dashed border-line px-3 py-8 text-center text-sm text-muted">{active.flags.length ? "No flags match your search." : "This profile is empty. Add a flag or import a JSON file."}</p> : visibleFlags.map(flag => {
+              const type = typeof flag.value;
+              return <div key={flag.key} className="grid gap-2 rounded-xl border border-line bg-ink p-3 sm:grid-cols-[1fr_150px_auto] sm:items-center">
+                <div className="min-w-0"><p className="break-all font-mono text-sm">{flag.key}</p><p className="text-xs text-muted">{type}</p></div>
+                {type === "boolean" ? <select aria-label={"Value for " + flag.key} value={String(flag.value)} onChange={e => updateFlagValue(flag.key, e.target.value, "boolean")} className="rounded-lg border border-line bg-panel px-2 py-2 text-sm"><option value="false">false</option><option value="true">true</option></select> : <input aria-label={"Value for " + flag.key} value={String(flag.value)} onChange={e => updateFlagValue(flag.key, e.target.value, type)} className="min-w-0 rounded-lg border border-line bg-panel px-2 py-2 text-sm" />}
+                <button aria-label={"Delete " + flag.key} onClick={() => updateActive({ flags: active.flags.filter(f => f.key !== flag.key) })} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-red-300"><Trash2 className="size-4" /></button>
+              </div>;
+            })}
+          </div>
+        </div>
+
+        <aside className="space-y-4">
+          <div className="rounded-2xl border border-line bg-panel p-4">
+            <h3 className="font-semibold">Profile manager</h3>
+            <p className="mt-1 text-sm text-muted">Profiles are stored separately inside Vela's private app data.</p>
+            <div className="mt-3 flex gap-2"><input value={profileName} onChange={e => setProfileName(e.target.value)} placeholder="New profile name" maxLength={32} className="min-w-0 flex-1 rounded-xl border border-line bg-ink px-3 py-3 text-sm" /><button onClick={createProfile} disabled={!profileName.trim()} aria-label="Create profile" className="rounded-xl bg-raised px-3 disabled:opacity-40"><Plus className="size-4" /></button></div>
+            <ul className="mt-3 space-y-2">{data.profiles.map(p => <li key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"><button onClick={() => setData(current => ({ ...current, activeId: p.id }))} className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-medium">{p.name}</span><span className="text-xs text-muted">{p.flags.length} flags</span></button>{p.id === active.id ? <Check className="size-4 text-accent" /> : null}</li>)}</ul>
+          </div>
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
+            <div className="flex items-center gap-2 text-amber-200"><AlertTriangle className="size-4" /><h3 className="font-semibold">Important limitation</h3></div>
+            <p className="mt-2 text-sm leading-relaxed text-muted">This first build is an offline editor and profile manager. Roblox does not provide a public, supported Android interface for arbitrary FFlag injection. Saving a flag here does not mean Roblox will recognise or use it.</p>
+          </div>
+          {error ? <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-200">{error}</p> : null}
+          {notice ? <p role="status" className="rounded-xl border border-line bg-panel p-3 text-sm text-muted">{notice}</p> : null}
+        </aside>
+      </div>
+    </section>
+  );
+}
