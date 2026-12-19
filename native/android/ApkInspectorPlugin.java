@@ -20,21 +20,28 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.security.MessageDigest;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 @CapacitorPlugin(name = "ApkInspector")
 public class ApkInspectorPlugin extends Plugin {
     private static final String ROBLOX_PACKAGE = "com.roblox.client";
     private static final long MAX_APK_BYTES = 1024L * 1024L * 1024L;
+    private static final long MAX_ARCHIVE_BYTES = 2L * 1024L * 1024L * 1024L;
+    private static final int MAX_ARCHIVE_APKS = 64;
 
     @PluginMethod
     public void pickApks(PluginCall call) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/vnd.android.package-archive");
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+            "application/vnd.android.package-archive", "application/zip",
+            "application/octet-stream", "application/x-xapk"
+        });
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         startActivityForResult(call, intent, "handleApkPicker");
     }
@@ -46,12 +53,8 @@ public class ApkInspectorPlugin extends Plugin {
             call.resolve(new JSObject().put("cancelled", true).put("files", new JSArray()));
             return;
         }
-
         Intent data = result.getData();
-        if (data == null) {
-            call.reject("No APK files were selected.");
-            return;
-        }
+        if (data == null) { call.reject("No files were selected."); return; }
 
         Set<Uri> selected = new LinkedHashSet<>();
         if (data.getClipData() != null) {
@@ -62,83 +65,121 @@ public class ApkInspectorPlugin extends Plugin {
             }
         }
         if (data.getData() != null) selected.add(data.getData());
-        if (selected.isEmpty()) {
-            call.reject("No readable APK files were selected.");
-            return;
-        }
+        if (selected.isEmpty()) { call.reject("No readable files were selected."); return; }
 
         JSArray files = new JSArray();
         for (Uri uri : selected) {
+            String name = displayName(uri);
             try {
-                files.put(inspectApk(uri));
+                String lower = name == null ? "" : name.toLowerCase(Locale.US);
+                if (lower.endsWith(".apks") || lower.endsWith(".xapk")) {
+                    inspectArchive(uri, name, files);
+                } else if (lower.endsWith(".apk")) {
+                    files.put(inspectApkUri(uri, name));
+                } else {
+                    JSObject skipped = new JSObject();
+                    skipped.put("fileName", name);
+                    skipped.put("readable", false);
+                    skipped.put("error", "Unsupported file. Select .apk, .apks, or .xapk.");
+                    files.put(skipped);
+                }
             } catch (Exception exception) {
                 JSObject failed = new JSObject();
-                failed.put("fileName", displayName(uri));
+                failed.put("fileName", name);
                 failed.put("readable", false);
-                failed.put("error", exception.getMessage() == null ? "Could not inspect this APK." : exception.getMessage());
+                failed.put("error", exception.getMessage() == null ? "Could not inspect this file." : exception.getMessage());
                 files.put(failed);
             }
         }
-        JSObject response = new JSObject();
-        response.put("cancelled", false);
-        response.put("files", files);
-        call.resolve(response);
+        call.resolve(new JSObject().put("cancelled", false).put("files", files));
     }
 
-    private JSObject inspectApk(Uri uri) throws Exception {
+    private void inspectArchive(Uri uri, String archiveName, JSArray results) throws Exception {
+        int apkCount = 0;
+        long totalExpanded = 0;
+        try (InputStream raw = getContext().getContentResolver().openInputStream(uri);
+             ZipInputStream zip = new ZipInputStream(raw)) {
+            if (raw == null) throw new IllegalStateException("Android could not open this archive.");
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                if (entry.isDirectory() || !entry.getName().toLowerCase(Locale.US).endsWith(".apk")) {
+                    zip.closeEntry();
+                    continue;
+                }
+                if (++apkCount > MAX_ARCHIVE_APKS) throw new IllegalArgumentException("Archive contains more than 64 APK entries.");
+                File temp = File.createTempFile("vela-split-inspect-", ".apk", getContext().getCacheDir());
+                try {
+                    long copied = copyLimited(zip, temp, MAX_APK_BYTES);
+                    totalExpanded += copied;
+                    if (totalExpanded > MAX_ARCHIVE_BYTES) throw new IllegalArgumentException("Expanded archive exceeds the 2 GB inspection limit.");
+                    results.put(inspectApkFile(temp, archiveName + " → " + entry.getName(), copied));
+                } finally {
+                    //noinspection ResultOfMethodCallIgnored
+                    temp.delete();
+                }
+                zip.closeEntry();
+            }
+        }
+        if (apkCount == 0) throw new IllegalArgumentException("No .apk entries were found in this archive.");
+    }
+
+    private JSObject inspectApkUri(Uri uri, String name) throws Exception {
         File temp = File.createTempFile("vela-apk-inspect-", ".apk", getContext().getCacheDir());
         try {
-            long copied = 0;
-            try (InputStream input = getContext().getContentResolver().openInputStream(uri);
-                 FileOutputStream output = new FileOutputStream(temp)) {
+            long copied;
+            try (InputStream input = getContext().getContentResolver().openInputStream(uri)) {
                 if (input == null) throw new IllegalStateException("Android could not open this file.");
-                byte[] buffer = new byte[64 * 1024];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    copied += count;
-                    if (copied > MAX_APK_BYTES) throw new IllegalArgumentException("APK is larger than the 1 GB inspection limit.");
-                    output.write(buffer, 0, count);
-                }
+                copied = copyLimited(input, temp, MAX_APK_BYTES);
             }
-
-            PackageManager pm = getContext().getPackageManager();
-            int flags = Build.VERSION.SDK_INT >= 28
-                ? PackageManager.GET_SIGNING_CERTIFICATES
-                : PackageManager.GET_SIGNATURES;
-            PackageInfo info = pm.getPackageArchiveInfo(temp.getAbsolutePath(), flags);
-            JSObject entry = new JSObject();
-            entry.put("fileName", displayName(uri));
-            entry.put("sizeBytes", copied);
-            entry.put("readable", true);
-            if (info == null) {
-                entry.put("packageName", (String) null);
-                entry.put("versionName", (String) null);
-                entry.put("versionCode", (long) -1);
-                entry.put("splitName", (String) null);
-                entry.put("isRoblox", false);
-                entry.put("isBaseApk", false);
-                entry.put("signerSha256", (String) null);
-                entry.put("warning", "Android could not parse this APK's package manifest.");
-                return entry;
-            }
-
-            String splitName = info.splitNames == null || info.splitNames.length == 0 ? null : info.splitNames[0];
-            long versionCode = Build.VERSION.SDK_INT >= 28
-                ? info.getLongVersionCode()
-                : info.versionCode;
-            entry.put("packageName", info.packageName);
-            entry.put("versionName", info.versionName);
-            entry.put("versionCode", versionCode);
-            entry.put("splitName", splitName);
-            entry.put("isRoblox", ROBLOX_PACKAGE.equals(info.packageName));
-            entry.put("isBaseApk", splitName == null || splitName.isEmpty());
-            entry.put("signerSha256", signerDigest(info));
-            return entry;
+            return inspectApkFile(temp, name, copied);
         } finally {
-            // Inspection is metadata-only: the imported APK is never installed, executed, or retained.
             //noinspection ResultOfMethodCallIgnored
             temp.delete();
         }
+    }
+
+    private long copyLimited(InputStream input, File target, long limit) throws Exception {
+        long copied = 0;
+        try (FileOutputStream output = new FileOutputStream(target)) {
+            byte[] buffer = new byte[64 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                copied += count;
+                if (copied > limit) throw new IllegalArgumentException("File exceeds the inspection size limit.");
+                output.write(buffer, 0, count);
+            }
+        }
+        return copied;
+    }
+
+    private JSObject inspectApkFile(File file, String displayName, long size) {
+        JSObject entry = new JSObject();
+        entry.put("fileName", displayName);
+        entry.put("sizeBytes", size);
+        int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+        PackageInfo info = getContext().getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(), flags);
+        entry.put("readable", true);
+        if (info == null) {
+            entry.put("packageName", (String) null);
+            entry.put("versionName", (String) null);
+            entry.put("versionCode", (long) -1);
+            entry.put("splitName", (String) null);
+            entry.put("isRoblox", false);
+            entry.put("isBaseApk", false);
+            entry.put("signerSha256", (String) null);
+            entry.put("warning", "Android could not parse this APK's package manifest.");
+            return entry;
+        }
+        String splitName = info.splitNames == null || info.splitNames.length == 0 ? null : info.splitNames[0];
+        long versionCode = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+        entry.put("packageName", info.packageName);
+        entry.put("versionName", info.versionName);
+        entry.put("versionCode", versionCode);
+        entry.put("splitName", splitName);
+        entry.put("isRoblox", ROBLOX_PACKAGE.equals(info.packageName));
+        entry.put("isBaseApk", splitName == null || splitName.isEmpty());
+        entry.put("signerSha256", signerDigest(info));
+        return entry;
     }
 
     private String signerDigest(PackageInfo info) {
@@ -150,16 +191,12 @@ public class ApkInspectorPlugin extends Plugin {
                 certificate = signers[0].toByteArray();
             } else if (info.signatures != null && info.signatures.length > 0) {
                 certificate = info.signatures[0].toByteArray();
-            } else {
-                return null;
-            }
+            } else return null;
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(certificate);
             StringBuilder hex = new StringBuilder();
             for (byte b : digest) hex.append(String.format(Locale.US, "%02x", b));
             return hex.toString();
-        } catch (Exception ignored) {
-            return null;
-        }
+        } catch (Exception ignored) { return null; }
     }
 
     private String displayName(Uri uri) {
