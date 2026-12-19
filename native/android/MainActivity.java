@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(RobloxLauncherPlugin.class);
+        registerPlugin(ApkInspectorPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
