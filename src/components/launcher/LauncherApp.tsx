@@ -7,6 +7,7 @@ import {
   Map,
   Play,
   Settings2,
+  SlidersHorizontal,
   Shield,
   Star,
   Trash2,
@@ -27,7 +28,9 @@ import {
   relTime,
 } from "@/lib/launcher/format";
 import { useLauncher } from "@/lib/launcher/store";
-import { ClientOverlay } from "@/components/launcher/ClientSession";\nimport { FFlagEditor } from "@/components/launcher/FFlagEditor";
+import { ClientOverlay } from "@/components/launcher/ClientSession";
+import { FFlagEditor } from "@/components/launcher/FFlagEditor";
+import { FFlagEditor } from "@/components/launcher/FFlagEditor";
 import {
   fieldClass,
   ghostBtn,
@@ -41,6 +44,7 @@ import {
 type Tab = "fflags" | "instances" | "builds" | "profiles" | "places" | "setup";
 
 const TABS: { id: Tab; label: string; icon: typeof Boxes }[] = [
+  { id: "fflags", label: "FFlags", icon: SlidersHorizontal },
   { id: "instances", label: "Instances", icon: Boxes },
   { id: "builds", label: "Builds", icon: Layers },
   { id: "profiles", label: "Profiles", icon: CircleUserRound },
@@ -89,10 +93,11 @@ export function LauncherApp() {
             <Mark className="size-8" />
             <div>
               <p className="font-semibold leading-none">Vela</p>
-              <p className="mt-1 text-xs text-muted">Roblox instances</p>
+              <p className="mt-1 text-xs text-muted">FFlag configuration</p>
             </div>
           </header>
-          {tab === "fflags" ? <FFlagEditor /> : null}\n          {tab === "instances" ? <InstancesView onEdit={setEditId} /> : null}
+          {tab === "fflags" ? <FFlagEditor /> : null}
+          {tab === "instances" ? <InstancesView onEdit={setEditId} /> : null}
           {tab === "builds" ? <BuildsView onCreated={() => setTab("instances")} /> : null}
           {tab === "profiles" ? <ProfilesView /> : null}
           {tab === "places" ? <PlacesView /> : null}
