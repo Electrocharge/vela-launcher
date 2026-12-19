@@ -9,7 +9,9 @@ export type ImportedApk = {
   packageName?: string | null;
   versionName?: string | null;
   versionCode?: number;
-  splitName?: string | null;\n  splitKind?: string;\n  metadataInherited?: boolean;
+  splitName?: string | null;
+  splitKind?: string;
+  metadataInherited?: boolean;
   isRoblox?: boolean;
   isBaseApk?: boolean;
   signerSha256?: string | null;
