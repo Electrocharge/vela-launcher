@@ -12,9 +12,31 @@ const starter = (): SavedData => {
   const id = newId();
   return { schema: 1, activeId: id, profiles: [{ id, name: "Default", flags: [], updatedAt: Date.now() }] };
 };
-const validFlagKey = (key: string) => /^[A-Za-z][A-Za-z0-9_]{0,127}$/.test(key);
-const isFlagValue = (value: unknown): value is FlagValue =>
-  typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
+const ALLOWED_FLAGS: Record<string, "boolean" | "number"> = {
+  DFIntCSGLevelOfDetailSwitchingDistance: "number",
+  DFIntCSGLevelOfDetailSwitchingDistanceL12: "number",
+  DFIntCSGLevelOfDetailSwitchingDistanceL23: "number",
+  DFIntCSGLevelOfDetailSwitchingDistanceL34: "number",
+  FFlagHandleAltEnterFullscreenManually: "boolean",
+  DFFlagTextureQualityOverrideEnabled: "boolean",
+  DFIntTextureQualityOverride: "number",
+  FIntDebugForceMSAASamples: "number",
+  DFFlagDisableDPIScale: "boolean",
+  FFlagDebugGraphicsPreferD3D11: "boolean",
+  FFlagDebugSkyGray: "boolean",
+  DFFlagDebugPauseVoxelizer: "boolean",
+  DFIntDebugFRMQualityLevelOverride: "number",
+  FIntFRMMaxGrassDistance: "number",
+  FIntFRMMinGrassDistance: "number",
+  FFlagDebugGraphicsPreferVulkan: "boolean",
+  FFlagDebugGraphicsPreferOpenGL: "boolean",
+  FIntGrassMovementReducedMotionFactor: "number",
+};
+const validFlagKey = (key: string) => Object.hasOwn(ALLOWED_FLAGS, key);
+const isFlagValue = (key: string, value: unknown): value is FlagValue =>
+  ALLOWED_FLAGS[key] === "boolean"
+    ? typeof value === "boolean"
+    : ALLOWED_FLAGS[key] === "number" && typeof value === "number" && Number.isInteger(value);
 
 function parseImport(raw: unknown): Flag[] {
   const candidate = raw && typeof raw === "object" && "flags" in raw ? (raw as { flags: unknown }).flags : raw;
@@ -22,7 +44,7 @@ function parseImport(raw: unknown): Flag[] {
   const entries = Object.entries(candidate as Record<string, unknown>);
   if (entries.length > 1000) throw new Error("This file contains too many flags (maximum 1,000).");
   return entries.map(([key, value]) => {
-    if (!validFlagKey(key) || !isFlagValue(value)) throw new Error("Invalid flag or value: " + key);
+    if (!validFlagKey(key) || !isFlagValue(key, value)) throw new Error("Flag is not on the published allowlist or has the wrong value type: " + key);
     return { key, value };
   });
 }
@@ -34,7 +56,7 @@ export function FFlagEditor() {
       if (!raw) return starter();
       const parsed = JSON.parse(raw) as SavedData;
       if (parsed.schema !== 1 || !Array.isArray(parsed.profiles) || !parsed.profiles.length) return starter();
-      const profiles = parsed.profiles.filter(p => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.flags));
+      const profiles = parsed.profiles.filter(p => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.flags)).map(p => ({ ...p, flags: p.flags.filter(f => f && validFlagKey(f.key) && isFlagValue(f.key, f.value)) }));
       return profiles.length ? { schema: 1, activeId: profiles.some(p => p.id === parsed.activeId) ? parsed.activeId : profiles[0].id, profiles } : starter();
     } catch { return starter(); }
   });
@@ -57,7 +79,8 @@ export function FFlagEditor() {
 
   const addFlag = () => {
     const key = keyInput.trim();
-    if (!validFlagKey(key)) { setError("Use letters, numbers and underscores; the name must start with a letter."); return; }
+    if (!validFlagKey(key)) { setError("That flag is not on Roblox’s published local configuration allowlist."); return; }
+    if (valueType !== ALLOWED_FLAGS[key]) { setError(`This flag requires a ${ALLOWED_FLAGS[key]} value.`); return; }
     if (active.flags.some(flag => flag.key === key)) { setError("That flag already exists in this profile."); return; }
     let value: FlagValue;
     if (valueType === "boolean") value = valueInput === "true";
@@ -97,8 +120,12 @@ export function FFlagEditor() {
   const updateFlagValue = (key: string, raw: string, type: "string" | "number" | "boolean") => {
     let value: FlagValue = raw;
     if (type === "boolean") value = raw === "true";
-    if (type === "number") value = Number(raw);
+    if (type === "number") {
+      value = Number(raw);
+      if (!Number.isInteger(value)) { setError("This allowlisted flag requires a whole number."); return; }
+    }
     updateActive({ flags: active.flags.map(f => f.key === key ? { ...f, value } : f) });
+    setError("");
   };
 
   return (
@@ -107,7 +134,7 @@ export function FFlagEditor() {
         <div>
           <div className="flex items-center gap-2 text-accent"><SlidersHorizontal className="size-4" /><span className="text-xs font-semibold uppercase tracking-widest">Independent configuration</span></div>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">FFlag Editor</h1>
-          <p className="mt-1 max-w-xl text-sm text-muted">Create and manage local Roblox flag profiles. Editing here does not modify Roblox or apply flags to the game.</p>
+          <p className="mt-1 max-w-xl text-sm text-muted">Create profiles using flag names from Roblox’s published local-configuration allowlist. This editor stores and exports profiles; it does not apply them to Roblox.</p>
         </div>
         <span className="rounded-lg border border-line px-3 py-2 font-mono text-xs text-muted">{active.flags.length} flags · {data.profiles.length} profiles</span>
       </header>
@@ -161,7 +188,7 @@ export function FFlagEditor() {
           </div>
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
             <div className="flex items-center gap-2 text-amber-200"><AlertTriangle className="size-4" /><h3 className="font-semibold">Important limitation</h3></div>
-            <p className="mt-2 text-sm leading-relaxed text-muted">This first build is an offline editor and profile manager. Roblox does not provide a public, supported Android interface for arbitrary FFlag injection. Saving a flag here does not mean Roblox will recognise or use it.</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Roblox has said mobile reads local configuration differently from desktop. This Android build only stores and exports allowlisted profiles; it does not alter Roblox files or claim that flags are active. Allowlist membership can change, and Android support for a particular setting is not guaranteed.</p>
           </div>
           {error ? <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-200">{error}</p> : null}
           {notice ? <p role="status" className="rounded-xl border border-line bg-panel p-3 text-sm text-muted">{notice}</p> : null}
