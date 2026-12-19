@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { RobloxLauncher } from "@/lib/roblox";
 import {
   Boxes,
   CircleUserRound,
@@ -149,8 +150,22 @@ function NavButton({
 function InstancesView({ onEdit }: { onEdit: (id: string) => void }) {
   const instances = useLauncher((s) => s.instances);
   const accounts = useLauncher((s) => s.accounts);
-  const startBoot = useLauncher((s) => s.startBoot);
   const now = useNow();
+  const [launching, setLaunching] = useState(false);
+  const launchRealRoblox = async () => {
+    if (launching) return;
+    setLaunching(true);
+    try {
+      await RobloxLauncher.launch();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      window.alert(message.includes("ROBLOX_NOT_INSTALLED")
+        ? "Roblox is not installed. Install the official Roblox app, then try again."
+        : `Could not launch Roblox: ${message}`);
+    } finally {
+      setLaunching(false);
+    }
+  };
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
 
@@ -166,8 +181,7 @@ function InstancesView({ onEdit }: { onEdit: (id: string) => void }) {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Instances</h1>
           <p className="mt-1 max-w-xl text-sm text-muted">
-            Boot starts a client session for that version and profile. It does not hand you off to the
-            installed Roblox app.
+            Vela opens the real Roblox app installed on your device. Instance profiles are launcher labels only.
           </p>
         </div>
         <p className="font-mono text-xs text-muted">{instances.length} on device</p>
@@ -182,7 +196,7 @@ function InstancesView({ onEdit }: { onEdit: (id: string) => void }) {
       {sorted.length === 0 ? (
         <p className="mt-8 rounded-2xl border border-dashed border-line px-4 py-8 text-sm text-muted">
           {instances.length === 0
-            ? "No instances yet. Add a build, then boot it from here."
+            ? "No instances yet. Add an instance, then launch Roblox from here."
             : "No instance uses that name."}
         </p>
       ) : (
@@ -236,11 +250,12 @@ function InstancesView({ onEdit }: { onEdit: (id: string) => void }) {
                   <button
                     type="button"
                     className={primaryBtn}
-                    aria-label={`Boot ${instance.name}`}
-                    onClick={() => startBoot(instance.id)}
+                    aria-label={`Launch Roblox from ${instance.name}`}
+                    onClick={launchRealRoblox}
+                    disabled={launching}
                   >
                     <Play className="size-4" />
-                    Boot
+                    {launching ? "Opening…" : "Play Roblox"}
                   </button>
                 </div>
               </article>
