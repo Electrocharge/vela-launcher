@@ -112,7 +112,8 @@ export function ApkImportView() {
                   <div className="min-w-0 flex-1">
                     <p className="break-all text-sm font-medium">{file.fileName}</p>
                     <p className="mt-1 text-xs text-muted">{formatSize(file.sizeBytes)} · {file.readable ? file.isRoblox ? file.isBaseApk ? "Roblox base APK" : `Roblox split · ${file.splitKind ?? file.splitName ?? "split"}` : file.packageName ?? "Package not identified" : file.error ?? "Unreadable"}</p>
-                    {file.warning ? <p className="mt-1 text-xs text-amber-200">{file.warning}</p> : null}\n                    {file.metadataInherited ? <p className="mt-1 text-xs text-muted">Associated with the base APK by archive membership; split manifest was not independently parsed.</p> : null}
+                    {file.warning ? <p className="mt-1 text-xs text-amber-200">{file.warning}</p> : null}
+                    {file.metadataInherited ? <p className="mt-1 text-xs text-muted">Associated with the base APK by archive membership; split manifest was not independently parsed.</p> : null}
                     {file.signerSha256 ? <p className="mt-1 flex items-center gap-1 break-all font-mono text-[10px] text-muted"><Fingerprint className="size-3 shrink-0" />{file.signerSha256}</p> : null}
                   </div>
                 </div>
