@@ -97,6 +97,8 @@ public class ApkInspectorPlugin extends Plugin {
     private void inspectArchive(Uri uri, String archiveName, JSArray results) throws Exception {
         int apkCount = 0;
         long totalExpanded = 0;
+        java.util.List<ArchiveApk> extracted = new java.util.ArrayList<>();
+        PackageInfo baseInfo = null;
         try (InputStream raw = getContext().getContentResolver().openInputStream(uri);
              ZipInputStream zip = new ZipInputStream(raw)) {
             if (raw == null) throw new IllegalStateException("Android could not open this archive.");
@@ -112,7 +114,7 @@ public class ApkInspectorPlugin extends Plugin {
                     long copied = copyLimited(zip, temp, MAX_APK_BYTES);
                     totalExpanded += copied;
                     if (totalExpanded > MAX_ARCHIVE_BYTES) throw new IllegalArgumentException("Expanded archive exceeds the 2 GB inspection limit.");
-                    results.put(inspectApkFile(temp, archiveName + " → " + entry.getName(), copied));
+                    extracted.add(new ArchiveApk(temp, entry.getName(), copied));
                 } finally {
                     //noinspection ResultOfMethodCallIgnored
                     temp.delete();
@@ -121,6 +123,56 @@ public class ApkInspectorPlugin extends Plugin {
             }
         }
         if (apkCount == 0) throw new IllegalArgumentException("No .apk entries were found in this archive.");
+        // Inspect base.apk first so split manifests that Android's PackageManager cannot
+        // parse independently can be associated with the verified base package.
+        extracted.sort((a, b) -> Boolean.compare(!a.name.equalsIgnoreCase("base.apk"), !b.name.equalsIgnoreCase("base.apk")));
+        try {
+            for (ArchiveApk apk : extracted) {
+                JSObject inspected = inspectApkFile(apk.file, archiveName + " → " + apk.name, apk.size);
+                if (apk.name.equalsIgnoreCase("base.apk")) {
+                    int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+                    baseInfo = getContext().getPackageManager().getPackageArchiveInfo(apk.file.getAbsolutePath(), flags);
+                }
+                if (Boolean.TRUE.equals(inspected.optBoolean("manifestParsed", false)) == false && baseInfo != null) {
+                    String splitName = apk.name.substring(apk.name.lastIndexOf('/') + 1).replaceFirst("(?i)\\.apk$", "");
+                    inspected.put("packageName", baseInfo.packageName);
+                    inspected.put("versionName", baseInfo.versionName);
+                    inspected.put("versionCode", Build.VERSION.SDK_INT >= 28 ? baseInfo.getLongVersionCode() : (long) baseInfo.versionCode);
+                    inspected.put("splitName", splitName);
+                    inspected.put("isRoblox", ROBLOX_PACKAGE.equals(baseInfo.packageName));
+                    inspected.put("isBaseApk", false);
+                    inspected.put("metadataInherited", true);
+                    inspected.put("splitKind", classifySplit(splitName));
+                    inspected.put("warning", "Split identified from its archive entry name; package/version inherited from the parsed base APK.");
+                } else {
+                    String splitName = inspected.optString("splitName", "");
+                    if (!splitName.isEmpty()) inspected.put("splitKind", classifySplit(splitName));
+                }
+                results.put(inspected);
+            }
+        } finally {
+            for (ArchiveApk apk : extracted) {
+                //noinspection ResultOfMethodCallIgnored
+                apk.file.delete();
+            }
+        }
+    }
+
+    private static class ArchiveApk {
+        final File file; final String name; final long size;
+        ArchiveApk(File file, String name, long size) { this.file = file; this.name = name; this.size = size; }
+    }
+
+    private String classifySplit(String name) {
+        String lower = name.toLowerCase(Locale.US);
+        if (lower.startsWith("split_config.")) {
+            if (lower.contains("arm64") || lower.contains("armeabi") || lower.contains("x86")) return "ABI / device architecture";
+            if (lower.contains("density")) return "Screen density";
+            if (lower.contains("lang") || lower.contains("locale")) return "Language";
+            return "Configuration resource";
+        }
+        if (lower.startsWith("split_")) return "Feature / resource split";
+        return "Split APK";
     }
 
     private JSObject inspectApkUri(Uri uri, String name) throws Exception {
@@ -159,6 +211,7 @@ public class ApkInspectorPlugin extends Plugin {
         int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         PackageInfo info = getContext().getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(), flags);
         entry.put("readable", true);
+        entry.put("manifestParsed", info != null);
         if (info == null) {
             entry.put("packageName", (String) null);
             entry.put("versionName", (String) null);
