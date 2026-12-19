@@ -32,6 +32,7 @@ jobs:
           mkdir -p android/app/src/main/java/app/vela/launcher
           cp native/android/MainActivity.java android/app/src/main/java/app/vela/launcher/MainActivity.java
           cp native/android/RobloxLauncherPlugin.java android/app/src/main/java/app/vela/launcher/RobloxLauncherPlugin.java
+          cp native/android/ApkInspectorPlugin.java android/app/src/main/java/app/vela/launcher/ApkInspectorPlugin.java
           sed -i '/<application/i\    <queries>\n        <package android:name="com.roblox.client" />\n    </queries>' android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
