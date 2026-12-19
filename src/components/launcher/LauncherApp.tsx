@@ -196,11 +196,11 @@ function InstancesView({ onEdit }: { onEdit: (id: string) => void }) {
                   <div className="min-w-0">
                     <h2 className="truncate text-lg font-semibold">{instance.name}</h2>
                     <p className="mt-1 font-mono text-sm text-muted">
-                      {version ? `${version.label} \u00b7 ${version.build}` : "Missing build"}
+                      {version ? `${version.label} · ${version.build}` : "Missing build"}
                     </p>
                   </div>
                   <span className="rounded-md border border-line px-2 py-1 font-mono text-xs text-muted">
-                    {version ? channelLabel(version.channel) : "\u2014"}
+                    {version ? channelLabel(version.channel) : "—"}
                   </span>
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
@@ -286,7 +286,7 @@ function BuildsView({ onCreated }: { onCreated: () => void }) {
       <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Builds</h1>
       <p className="mt-1 max-w-xl text-sm text-muted">
         A build becomes an instance with its own name, profile, and data folder. Packages are registered
-        in Vela \u2014 this preview does not download the Roblox client.
+        in Vela — this preview does not download the Roblox client.
       </p>
       <ul className="mt-5 space-y-3">
         {VERSIONS.map((version) => {
@@ -317,7 +317,7 @@ function BuildsView({ onCreated }: { onCreated: () => void }) {
               </div>
               <p className="mt-3 text-sm text-muted">{version.notes}</p>
               <p className="mt-2 font-mono text-xs text-muted">
-                {version.sizeMb} MB {ready ? "\u00b7 package cached" : "\u00b7 not cached yet"}
+                {version.sizeMb} MB {ready ? "· package cached" : "· not cached yet"}
               </p>
             </li>
           );
@@ -397,7 +397,7 @@ function NewInstanceForm({
         onClick={() => onChange({ ...draft, isolation: !draft.isolation })}
       />
       <button type="submit" className={`${primaryBtn} w-full`} disabled={draft.preparing || !draft.name.trim()}>
-        {draft.preparing ? "Preparing instance\u2026" : "Create instance"}
+        {draft.preparing ? "Preparing instance…" : "Create instance"}
       </button>
     </form>
   );
@@ -562,7 +562,7 @@ function PlaceCard({
         <div className="min-w-0 flex-1">
           <h2 className="font-medium">{exp.name}</h2>
           <p className="text-sm text-muted">
-            {exp.genre} \u00b7 {exp.creator}
+            {exp.genre} · {exp.creator}
           </p>
           <p className="mt-2 text-sm text-muted">{exp.blurb}</p>
           <p className="mt-2 font-mono text-xs text-muted">Snapshot {exp.traffic}</p>
@@ -606,7 +606,7 @@ function SetupView() {
             folder, so favorites, cache, and the signed-in profile do not leak into the next instance.
           </p>
           <p className="mt-2">
-            Turning isolation off is the shared folder \u2014 the same idea as launching every version into one
+            Turning isolation off is the shared folder — the same idea as launching every version into one
             Minecraft data directory. Leave it on if a beta build should not touch your daily instance.
           </p>
           <p className="mt-2">
@@ -671,7 +671,7 @@ function InstanceEditor({ id, onClose }: { id: string; onClose: () => void }) {
           />
         </label>
         <p className="font-mono text-xs text-muted">
-          {version ? `${channelLabel(version.channel)} ${version.label} \u00b7 ${version.build}` : "Missing build"}
+          {version ? `${channelLabel(version.channel)} ${version.label} · ${version.build}` : "Missing build"}
         </p>
         <ToggleRow
           on={instance.isolation}
@@ -681,7 +681,7 @@ function InstanceEditor({ id, onClose }: { id: string; onClose: () => void }) {
         />
         <p className="font-mono text-xs leading-relaxed break-all text-muted">
           {dataPath(instance.id, instance.isolation)}
-          {megs === null ? " \u00b7 shared" : ` \u00b7 about ${megs} MB`}
+          {megs === null ? " · shared" : ` · about ${megs} MB`}
         </p>
         <ToggleRow
           on={instance.freshCache}
@@ -728,7 +728,7 @@ function InstanceEditor({ id, onClose }: { id: string; onClose: () => void }) {
         </div>
         <label className="block text-sm">
           <span className="text-muted">
-            Graphics {instance.graphics} \u00b7 {graphicsLabel(instance.graphics)}
+            Graphics {instance.graphics} · {graphicsLabel(instance.graphics)}
           </span>
           <input
             type="range"
@@ -756,7 +756,7 @@ function InstanceEditor({ id, onClose }: { id: string; onClose: () => void }) {
           </select>
         </label>
         <p className="text-sm text-muted">
-          {instance.boots} boots \u00b7 {fmtDuration(instance.playSeconds)} in client \u00b7 last{" "}
+          {instance.boots} boots · {fmtDuration(instance.playSeconds)} in client · last{" "}
           {relTime(instance.lastPlayed, now)}
         </p>
         <button type="button" className={`${ghostBtn} w-full`} onClick={() => clearInstanceContent(id)}>
