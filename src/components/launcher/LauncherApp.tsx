@@ -43,11 +43,8 @@ import {
 type Tab = "fflags" | "instances" | "builds" | "profiles" | "places" | "setup";
 
 const TABS: { id: Tab; label: string; icon: typeof Boxes }[] = [
+  { id: "instances", label: "Launch", icon: Play },
   { id: "fflags", label: "FFlags", icon: SlidersHorizontal },
-  { id: "instances", label: "Instances", icon: Boxes },
-  { id: "builds", label: "Builds", icon: Layers },
-  { id: "profiles", label: "Profiles", icon: CircleUserRound },
-  { id: "places", label: "Places", icon: Map },
   { id: "setup", label: "Setup", icon: Settings2 },
 ];
 
@@ -62,8 +59,7 @@ function useNow() {
 
 export function LauncherApp() {
   const running = useLauncher((s) => s.running);
-  const [tab, setTab] = useState<Tab>("fflags");
-  const [editId, setEditId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("instances");
 
   if (running) return <ClientOverlay />;
 
@@ -96,19 +92,18 @@ export function LauncherApp() {
             </div>
           </header>
           {tab === "fflags" ? <FFlagEditor /> : null}
-          {tab === "instances" ? <InstancesView onEdit={setEditId} /> : null}
+          {tab === "instances" ? <InstancesView /> : null}
           {tab === "builds" ? <BuildsView onCreated={() => setTab("instances")} /> : null}
           {tab === "profiles" ? <ProfilesView /> : null}
           {tab === "places" ? <PlacesView /> : null}
           {tab === "setup" ? <SetupView /> : null}
         </div>
       </div>
-      <nav className="nav-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-panel md:hidden">
+      <nav className="nav-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-line bg-panel md:hidden">
         {TABS.map((item) => (
           <NavButton key={item.id} item={item} active={tab === item.id} onSelect={setTab} compact />
         ))}
       </nav>
-      {editId ? <InstanceEditor id={editId} onClose={() => setEditId(null)} /> : null}
     </div>
   );
 }
@@ -151,126 +146,84 @@ function NavButton({
   );
 }
 
-function InstancesView({ onEdit }: { onEdit: (id: string) => void }) {
-  const instances = useLauncher((s) => s.instances);
-  const accounts = useLauncher((s) => s.accounts);
-  const now = useNow();
+function InstancesView() {
+  const [status, setStatus] = useState<{ installed: boolean; packageName: string; versionName: string | null; versionCode: number | null; appLabel: string | null } | null>(null);
+  const [checking, setChecking] = useState(true);
   const [launching, setLaunching] = useState(false);
-  const launchRealRoblox = async () => {
-    if (launching) return;
+  const [error, setError] = useState("");
+
+  const refreshStatus = async () => {
+    setChecking(true);
+    setError("");
+    try {
+      const result = await RobloxLauncher.getStatus();
+      setStatus(result);
+    } catch (cause) {
+      setStatus(null);
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  useEffect(() => { void refreshStatus(); }, []);
+
+  const launchOfficialRoblox = async () => {
+    if (launching || !status?.installed) return;
     setLaunching(true);
+    setError("");
     try {
       await RobloxLauncher.launch();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      window.alert(message.includes("ROBLOX_NOT_INSTALLED")
-        ? "Roblox is not installed. Install the official Roblox app, then try again."
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      setError(message.includes("ROBLOX_NOT_INSTALLED")
+        ? "Roblox is not installed. Install the official app from Google Play first."
         : `Could not launch Roblox: ${message}`);
+      await refreshStatus();
     } finally {
       setLaunching(false);
     }
   };
-  const [query, setQuery] = useState("");
-  const q = query.trim().toLowerCase();
-
-  const sorted = useMemo(() => {
-    return [...instances]
-      .filter((item) => !q || item.name.toLowerCase().includes(q))
-      .sort((a, b) => (b.lastPlayed ?? -1e15) - (a.lastPlayed ?? -1e15));
-  }, [instances, q]);
 
   return (
     <section className="px-4 py-5 md:px-8 md:py-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Instances</h1>
-          <p className="mt-1 max-w-xl text-sm text-muted">
-            Vela opens the real Roblox app installed on your device. Instance profiles are launcher labels only.
-          </p>
-        </div>
-        <p className="font-mono text-xs text-muted">{instances.length} on device</p>
+      <header>
+        <p className="font-mono text-xs uppercase tracking-widest text-accent">Official app integration</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Launch Roblox</h1>
+        <p className="mt-2 max-w-xl text-sm text-muted">Vela checks for and launches the official Roblox app already installed on this device. It does not clone, repackage, downgrade, or run a second Roblox client.</p>
       </header>
-      <input
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Filter instances"
-        aria-label="Filter instances"
-        className={`${fieldClass} mt-4 max-w-sm`}
-      />
-      {sorted.length === 0 ? (
-        <p className="mt-8 rounded-2xl border border-dashed border-line px-4 py-8 text-sm text-muted">
-          {instances.length === 0
-            ? "No instances yet. Add an instance, then launch Roblox from here."
-            : "No instance uses that name."}
-        </p>
-      ) : (
-        <div className="mt-5 grid gap-3 lg:grid-cols-2">
-          {sorted.map((instance) => {
-            const version = versionById(instance.versionId);
-            const account = accounts.find((item) => item.id === instance.accountId);
-            return (
-              <article key={instance.id} className="flex flex-col rounded-2xl border border-line bg-panel p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="truncate text-lg font-semibold">{instance.name}</h2>
-                    <p className="mt-1 font-mono text-sm text-muted">
-                      {version ? `${version.label} · ${version.build}` : "Missing build"}
-                    </p>
-                  </div>
-                  <span className="rounded-md border border-line px-2 py-1 font-mono text-xs text-muted">
-                    {version ? channelLabel(version.channel) : "—"}
-                  </span>
-                </div>
-                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <dt className="text-muted">Folder</dt>
-                    <dd className="mt-1 flex items-center gap-1 font-medium">
-                      <Shield className="size-4 text-accent" />
-                      {instance.isolation ? "Isolated" : "Shared"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted">Profile</dt>
-                    <dd className="mt-1 font-medium">{account ? account.username : "Signed out"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted">Last boot</dt>
-                    <dd className="mt-1 font-medium">{relTime(instance.lastPlayed, now)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted">Time in client</dt>
-                    <dd className="mt-1 font-medium">{fmtDuration(instance.playSeconds)}</dd>
-                  </div>
-                </dl>
-                {instance.autoJoinId ? (
-                  <p className="mt-3 text-sm text-muted">
-                    Auto-joins {experienceById(instance.autoJoinId)?.name ?? "a place"}
-                  </p>
-                ) : null}
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <button type="button" className={ghostBtn} onClick={() => onEdit(instance.id)}>
-                    Details
-                  </button>
-                  <button
-                    type="button"
-                    className={primaryBtn}
-                    aria-label={`Launch Roblox from ${instance.name}`}
-                    onClick={launchRealRoblox}
-                    disabled={launching}
-                  >
-                    <Play className="size-4" />
-                    {launching ? "Opening…" : "Play Roblox"}
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+      <article className="mt-6 max-w-2xl rounded-2xl border border-line bg-panel p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Roblox for Android</h2>
+            <p className="mt-1 font-mono text-xs text-muted">com.roblox.client</p>
+          </div>
+          <span className={`rounded-full border px-3 py-1 text-xs ${status?.installed ? "border-emerald-500/40 text-emerald-300" : "border-line text-muted"}`}>
+            {checking ? "Checking…" : status?.installed ? "Installed" : status ? "Not installed" : "Status unavailable"}
+          </span>
         </div>
-      )}
+        <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
+          <div><dt className="text-muted">App version</dt><dd className="mt-1 font-mono">{status?.versionName ?? "—"}</dd></div>
+          <div><dt className="text-muted">Version code</dt><dd className="mt-1 font-mono">{status?.versionCode ?? "—"}</dd></div>
+        </dl>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button type="button" className={primaryBtn} onClick={() => void launchOfficialRoblox()} disabled={checking || launching || !status?.installed}>
+            <Play className="size-4" />
+            {launching ? "Opening Roblox…" : "Launch official Roblox"}
+          </button>
+          <button type="button" className={ghostBtn} onClick={() => void refreshStatus()} disabled={checking}>
+            {checking ? "Checking…" : "Refresh status"}
+          </button>
+        </div>
+        {error ? <p role="alert" className="mt-4 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-200">{error}</p> : null}
+      </article>
+      <aside className="mt-4 max-w-2xl rounded-2xl border border-line bg-raised p-4">
+        <h3 className="font-semibold">About Vela profiles</h3>
+        <p className="mt-2 text-sm leading-relaxed text-muted">Vela keeps configuration profiles in its own private storage. Roblox currently permits allowlisted local performance settings, but its mobile configuration mechanism is different from desktop. This build does not write into Roblox private files or claim that saved flags have been applied.</p>
+      </aside>
     </section>
   );
 }
-
 type Draft = {
   versionId: string;
   name: string;
