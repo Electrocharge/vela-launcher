@@ -30,6 +30,7 @@ import {
 import { useLauncher } from "@/lib/launcher/store";
 import { ClientOverlay } from "@/components/launcher/ClientSession";
 import { FFlagEditor } from "@/components/launcher/FFlagEditor";
+import { ApkImportView } from "@/components/launcher/ApkImportView";
 import {
   fieldClass,
   ghostBtn,
@@ -40,12 +41,13 @@ import {
   ToggleRow,
 } from "@/components/launcher/chrome";
 
-type Tab = "fflags" | "instances" | "builds" | "profiles" | "places" | "setup";
+type Tab = "fflags" | "instances" | "builds" | "profiles" | "places" | "setup" | "import";
 
 const TABS: { id: Tab; label: string; icon: typeof Boxes }[] = [
   { id: "instances", label: "Launch", icon: Play },
   { id: "fflags", label: "FFlags", icon: SlidersHorizontal },
   { id: "setup", label: "Setup", icon: Settings2 },
+  { id: "import", label: "APK Import", icon: Boxes },
 ];
 
 function useNow() {
@@ -97,9 +99,10 @@ export function LauncherApp() {
           {tab === "profiles" ? <ProfilesView /> : null}
           {tab === "places" ? <PlacesView /> : null}
           {tab === "setup" ? <SetupView /> : null}
+          {tab === "import" ? <ApkImportView /> : null}
         </div>
       </div>
-      <nav className="nav-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-line bg-panel md:hidden">
+      <nav className="nav-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-panel md:hidden">
         {TABS.map((item) => (
           <NavButton key={item.id} item={item} active={tab === item.id} onSelect={setTab} compact />
         ))}
