@@ -110,15 +110,14 @@ public class ApkInspectorPlugin extends Plugin {
                 }
                 if (++apkCount > MAX_ARCHIVE_APKS) throw new IllegalArgumentException("Archive contains more than 64 APK entries.");
                 File temp = File.createTempFile("vela-split-inspect-", ".apk", getContext().getCacheDir());
-                try {
-                    long copied = copyLimited(zip, temp, MAX_APK_BYTES);
-                    totalExpanded += copied;
-                    if (totalExpanded > MAX_ARCHIVE_BYTES) throw new IllegalArgumentException("Expanded archive exceeds the 2 GB inspection limit.");
-                    extracted.add(new ArchiveApk(temp, entry.getName(), copied));
-                } finally {
+                long copied = copyLimited(zip, temp, MAX_APK_BYTES);
+                totalExpanded += copied;
+                if (totalExpanded > MAX_ARCHIVE_BYTES) {
                     //noinspection ResultOfMethodCallIgnored
                     temp.delete();
+                    throw new IllegalArgumentException("Expanded archive exceeds the 2 GB inspection limit.");
                 }
+                extracted.add(new ArchiveApk(temp, entry.getName(), copied));
                 zip.closeEntry();
             }
         }
