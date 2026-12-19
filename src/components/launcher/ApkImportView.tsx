@@ -58,13 +58,13 @@ export function ApkImportView() {
             <FileArchive className="size-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className="font-semibold">Import Roblox APK files</h2>
-            <p className="mt-1 text-sm text-muted">Choose base.apk and any configuration splits together. Multi-select is supported.</p>
+            <h2 className="font-semibold">Import Roblox APKs or split archives</h2>
+            <p className="mt-1 text-sm text-muted">Choose base.apk and splits together, or select an .apks/.xapk archive. Multi-select is supported.</p>
           </div>
         </div>
         <button type="button" className={`${primaryBtn} mt-5 w-full justify-center`} onClick={() => void pickFiles()} disabled={busy}>
           <Upload className="size-4" />
-          {busy ? "Inspecting selected files…" : "Choose APK files"}
+          {busy ? "Inspecting selected files…" : "Choose APK / APKS / XAPK files"}
         </button>
         {error ? <p role="alert" className="mt-3 text-sm text-red-300">{error}</p> : null}
       </article>
