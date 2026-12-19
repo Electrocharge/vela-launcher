@@ -141,7 +141,7 @@ function ClientHome({ instance }: { instance: Instance }) {
     <main className="flex min-h-dvh flex-col bg-ink">
       <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 md:px-6">
         <div className="min-w-0">
-          <p className="font-mono text-xs text-accent">pid {processId(instance.id)} \u00b7 running</p>
+          <p className="font-mono text-xs text-accent">pid {processId(instance.id)} · running</p>
           <h1 className="truncate text-lg font-semibold">{instance.name}</h1>
         </div>
         <button type="button" className={ghostBtn} onClick={() => stopClient()}>
@@ -166,8 +166,8 @@ function ClientHome({ instance }: { instance: Instance }) {
             <div>
               <dt className="text-muted">Graphics</dt>
               <dd className="font-medium">
-                {graphicsLabel(instance.graphics)} \u00b7 {instance.fps} fps
-                {instance.startMuted ? " \u00b7 muted" : ""}
+                {graphicsLabel(instance.graphics)} · {instance.fps} fps
+                {instance.startMuted ? " · muted" : ""}
               </dd>
             </div>
             <div>
@@ -252,7 +252,7 @@ function PlaceRow({
             <div className="px-3 py-3">
               <p className="font-medium">{exp.name}</p>
               <p className="text-sm text-muted">
-                {exp.genre} \u00b7 {exp.creator}
+                {exp.genre} · {exp.creator}
               </p>
             </div>
           </button>
@@ -334,7 +334,7 @@ function PlaceScreen({ instance, placeId }: { instance: Instance; placeId: strin
         <div className="min-w-0">
           <p className="truncate font-medium">{exp?.name ?? "Place"}</p>
           <p className="truncate font-mono text-xs text-muted">
-            {instance.name} \u00b7 server {lobby.server} \u00b7 not shared with other instances
+            {instance.name} · server {lobby.server} · not shared with other instances
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -352,7 +352,7 @@ function PlaceScreen({ instance, placeId }: { instance: Instance; placeId: strin
           <div className="border-b border-line px-3 py-3">
             <p className="text-sm font-medium">In this server</p>
             <ul className="mt-2 space-y-1 text-sm text-muted">
-              <li className="text-fg">{you} \u00b7 you</li>
+              <li className="text-fg">{you} · you</li>
               {lobby.others.map((name) => (
                 <li key={name}>{name}</li>
               ))}
