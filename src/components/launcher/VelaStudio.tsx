@@ -68,6 +68,35 @@ function saveCanvas(canvas: HTMLCanvasElement, filename: string) {
   const link = document.createElement("a");
   link.download = filename; link.href = canvas.toDataURL("image/png"); link.click();
 }
+
+async function makeDarkReplacement(file: File) {
+  const sourceUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = sourceUrl;
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("Could not read that image."));
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Image processing is unavailable.");
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      pixels.data[i] = Math.round(pixels.data[i] * 0.38);
+      pixels.data[i + 1] = Math.round(pixels.data[i + 1] * 0.38);
+      pixels.data[i + 2] = Math.round(pixels.data[i + 2] * 0.38);
+    }
+    ctx.putImageData(pixels, 0, 0);
+    return canvas;
+  } finally {
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
+
 export function VelaStudio() {
   const initial = useMemo(readPreferences, []);
   const [active, setActive] = useState<StudioTab>("appearance");
@@ -82,6 +111,9 @@ export function VelaStudio() {
   const [checklist, setChecklist] = useState([false, false, false]);
   const [pattern, setPattern] = useState<TexturePattern>("speckle");
   const [tone, setTone] = useState("#171b22");
+  const [darkSourceName, setDarkSourceName] = useState("");
+  const [darkCanvas, setDarkCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [darkError, setDarkError] = useState("");
   const [displayMessage, setDisplayMessage] = useState("");
   const textureCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -177,6 +209,14 @@ export function VelaStudio() {
               <label className="mt-5 block text-sm font-medium">Pattern<select value={pattern} onChange={e=>setPattern(e.target.value as TexturePattern)} className="mt-2 w-full rounded-xl border border-line bg-ink px-3 py-3"><option value="speckle">Soft speckle</option><option value="grid">Technical grid</option><option value="diagonal">Diagonal grain</option></select></label>
               <label className="mt-4 block text-sm font-medium">Base colour<div className="mt-2 flex items-center gap-3 rounded-xl border border-line bg-ink p-3"><input type="color" value={tone} onChange={e=>setTone(e.target.value)} className="h-10 w-14 rounded bg-transparent"/><span className="font-mono text-sm">{tone.toUpperCase()}</span></div></label>
               <button type="button" className={`${ghostBtn} mt-5 w-full justify-center`} onClick={()=>{const c=makeTexture(pattern,tone);saveCanvas(c,"vela-dark-texture-"+pattern+".png");}}><Download className="size-4"/> Export seamless PNG</button>
+              <div className="mt-6 border-t border-line pt-5">
+                <h3 className="font-semibold">Darken an existing texture</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted">Import a texture image to create a darker replacement for an experience you own. The original file is left untouched.</p>
+                <label className={`${ghostBtn} mt-3 w-full justify-center`}><Upload className="size-4"/> Choose texture image<input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>12*1024*1024){setDarkError("Image too large (12 MB maximum).");return;}setDarkError("");try{setDarkCanvas(await makeDarkReplacement(file));setDarkSourceName(file.name);}catch(error){setDarkError(error instanceof Error?error.message:"Could not process image.");}}}/></label>
+                {darkSourceName && <p className="mt-2 truncate text-xs text-muted">Source: {darkSourceName}</p>}
+                {darkCanvas && <><canvas ref={node=>{if(node){node.width=darkCanvas.width;node.height=darkCanvas.height;const ctx=node.getContext("2d");if(ctx)ctx.drawImage(darkCanvas,0,0);}}} className="mt-3 max-h-56 w-full rounded-xl border border-line object-contain"/><button type="button" className={`${ghostBtn} mt-3 w-full justify-center`} onClick={()=>saveCanvas(darkCanvas,"vela-dark-"+darkSourceName.replace(/\\.[^.]+$/,"")+".png")}><Download className="size-4"/> Export dark replacement</button></>}
+                {darkError && <p role="alert" className="mt-2 text-xs text-red-400">{darkError}</p>}
+              </div>
               <p className="mt-4 rounded-xl border border-line bg-ink p-3 text-xs leading-relaxed text-muted">This exports a creator asset. Upload it through Roblox Studio for an experience you own; Vela does not install it into the Roblox app or modify other creators' games.</p>
             </article>
             <article className="studio-card">
