@@ -14,37 +14,15 @@ const starter = (): SavedData => {
   const id = newId();
   return { schema: 1, activeId: id, profiles: [{ id, name: "Default", flags: [], updatedAt: Date.now() }] };
 };
-const ALLOWED_FLAGS: Record<string, "boolean" | "number"> = {
-  DFIntCSGLevelOfDetailSwitchingDistance: "number",
-  DFIntCSGLevelOfDetailSwitchingDistanceL12: "number",
-  DFIntCSGLevelOfDetailSwitchingDistanceL23: "number",
-  DFIntCSGLevelOfDetailSwitchingDistanceL34: "number",
-  FFlagHandleAltEnterFullscreenManually: "boolean",
-  DFFlagTextureQualityOverrideEnabled: "boolean",
-  DFIntTextureQualityOverride: "number",
-  FIntDebugForceMSAASamples: "number",
-  DFFlagDisableDPIScale: "boolean",
-  FFlagDebugGraphicsPreferD3D11: "boolean",
-  FFlagDebugSkyGray: "boolean",
-  DFFlagDebugPauseVoxelizer: "boolean",
-  DFIntDebugFRMQualityLevelOverride: "number",
-  FIntFRMMaxGrassDistance: "number",
-  FIntFRMMinGrassDistance: "number",
-  FFlagDebugGraphicsPreferVulkan: "boolean",
-  FFlagDebugGraphicsPreferOpenGL: "boolean",
-  FIntGrassMovementReducedMotionFactor: "number",
-};
 type FlagGroup = "all" | "graphics" | "performance" | "display";
 const getFlagGroup = (key: string): Exclude<FlagGroup, "all"> => {
   if (/Texture|CSG|Graphics|Sky|Voxel|Grass|FRM/i.test(key)) return "graphics";
   if (/DPI|Fullscreen|AltEnter/i.test(key)) return "display";
   return "performance";
 };
-const validFlagKey = (key: string) => Object.hasOwn(ALLOWED_FLAGS, key);
-const isFlagValue = (key: string, value: unknown): value is FlagValue =>
-  ALLOWED_FLAGS[key] === "boolean"
-    ? typeof value === "boolean"
-    : ALLOWED_FLAGS[key] === "number" && typeof value === "number" && Number.isInteger(value);
+const validFlagKey = (key: string) => /^[A-Za-z][A-Za-z0-9]*$/.test(key) && key.length <= 160;
+const isFlagValue = (_key: string, value: unknown): value is FlagValue =>
+  typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value)) || typeof value === "string";
 
 function parseImport(raw: unknown): Flag[] {
   const candidate = raw && typeof raw === "object" && "flags" in raw ? (raw as { flags: unknown }).flags : raw;
@@ -52,7 +30,7 @@ function parseImport(raw: unknown): Flag[] {
   const entries = Object.entries(candidate as Record<string, unknown>);
   if (entries.length > 1000) throw new Error("This file contains too many flags (maximum 1,000).");
   return entries.map(([key, value]) => {
-    if (!validFlagKey(key) || !isFlagValue(key, value)) throw new Error("Flag is not on the published allowlist or has the wrong value type: " + key);
+    if (!validFlagKey(key) || !isFlagValue(key, value)) throw new Error("Invalid flag name or unsupported JSON value: " + key);
     return { key, value };
   });
 }
@@ -64,7 +42,7 @@ function FFlagEditorContent() {
       if (!raw) return starter();
       const parsed = JSON.parse(raw) as SavedData;
       if (parsed.schema !== 1 || !Array.isArray(parsed.profiles) || !parsed.profiles.length) return starter();
-      const profiles = parsed.profiles.filter(p => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.flags)).map(p => ({ ...p, flags: p.flags.filter(f => f && validFlagKey(f.key) && isFlagValue(f.key, f.value)) }));
+      const profiles = parsed.profiles.filter(p => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.flags)).map(p => ({ ...p, flags: p.flags.filter(f => f && typeof f.key === "string" && validFlagKey(f.key) && isFlagValue(f.key, f.value)) }));
       return profiles.length ? { schema: 1, activeId: profiles.some(p => p.id === parsed.activeId) ? parsed.activeId : profiles[0].id, profiles } : starter();
     } catch { return starter(); }
   });
@@ -168,8 +146,7 @@ function FFlagEditorContent() {
 
   const addFlag = () => {
     const key = keyInput.trim();
-    if (!validFlagKey(key)) { setError("That flag is not on Roblox’s published local configuration allowlist."); return; }
-    if (valueType !== ALLOWED_FLAGS[key]) { setError(`This flag requires a ${ALLOWED_FLAGS[key]} value.`); return; }
+    if (!validFlagKey(key)) { setError("Use a flag name starting with a letter and containing only letters or numbers (maximum 160 characters)."); return; }
     if (active.flags.some(flag => flag.key === key)) { setError("That flag already exists in this profile."); return; }
     let value: FlagValue;
     if (valueType === "boolean") value = valueInput === "true";
@@ -211,7 +188,7 @@ function FFlagEditorContent() {
     if (type === "boolean") value = raw === "true";
     if (type === "number") {
       value = Number(raw);
-      if (!Number.isInteger(value)) { setError("This allowlisted flag requires a whole number."); return; }
+      if (!Number.isFinite(value)) { setError("Enter a valid finite number."); return; }
     }
     updateActive({ flags: active.flags.map(f => f.key === key ? { ...f, value } : f) });
     setError("");
@@ -223,7 +200,7 @@ function FFlagEditorContent() {
         <div>
           <div className="flex items-center gap-2 text-accent"><SlidersHorizontal className="size-4" /><span className="text-xs font-semibold uppercase tracking-widest">Independent configuration</span></div>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">FFlag Editor</h1>
-          <p className="mt-1 max-w-xl text-sm text-muted">Create profiles using flag names from Roblox’s published local-configuration allowlist. This editor stores and exports profiles; it does not apply them to Roblox.</p>
+          <p className="mt-1 max-w-xl text-sm text-muted">Experimental mode: add any flag name with a string, number, or boolean value. Vela does not check Roblox’s allowlist; unsupported flags may be ignored by Roblox.</p>
         </div>
         <span className="rounded-lg border border-line px-3 py-2 font-mono text-xs text-muted">{active.flags.length} flags · {data.profiles.length} profiles</span>
       </header>
@@ -316,7 +293,7 @@ function FFlagEditorContent() {
           </div>
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
             <div className="flex items-center gap-2 text-amber-200"><AlertTriangle className="size-4" /><h3 className="font-semibold">Important limitation</h3></div>
-            <p className="mt-2 text-sm leading-relaxed text-muted">Roblox has said mobile reads local configuration differently from desktop. Vela can now stage an experimental JSON file through Shizuku in /data/local/tmp and restart the official app, but this is not Roblox private storage and does not prove that Roblox reads or applies the file. Allowlist membership and Android support can change.</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Experimental mode disables Vela’s local allowlist validation only. Roblox still controls which flags it accepts and may ignore flags that are not published or supported. Mobile configuration behaviour may differ from desktop. Staging this file through Shizuku does not prove Roblox reads or applies it.</p>
           </div>
           {error ? <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-200">{error}</p> : null}
           {notice ? <p role="status" className="rounded-xl border border-line bg-panel p-3 text-sm text-muted">{notice}</p> : null}
