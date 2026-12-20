@@ -33,6 +33,10 @@ jobs:
           cp native/android/MainActivity.java android/app/src/main/java/app/vela/launcher/MainActivity.java
           cp native/android/RobloxLauncherPlugin.java android/app/src/main/java/app/vela/launcher/RobloxLauncherPlugin.java
           cp native/android/ApkInspectorPlugin.java android/app/src/main/java/app/vela/launcher/ApkInspectorPlugin.java
+          cp native/android/ShizukuBridgePlugin.java android/app/src/main/java/app/vela/launcher/ShizukuBridgePlugin.java
+          sed -i '/dependencies {/a\    implementation "dev.rikka.shizuku:api:13.1.5"\n    implementation "dev.rikka.shizuku:provider:13.1.5"' android/app/build.gradle
+          sed -i '/<application/i\    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<\/application>/i\        <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <queries>\n        <package android:name="com.roblox.client" />\n    </queries>' android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
