@@ -91,10 +91,10 @@ jobs:
                   }
               }
           """
-          source, inserted = re.subn(r"(android\\s*\\{)", lambda match: match.group(1) + "\\n" + signing, source, count=1)
+          source, inserted = re.subn(r"(android\s*\{)", lambda match: match.group(1) + "\n" + signing, source, count=1)
           if inserted != 1:
               raise SystemExit("Could not find the Android Gradle configuration block.")
-          source, attached = re.subn(r"(buildTypes\\s*\\{[\\s\\S]*?\\n\\s*release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", source, count=1)
+          source, attached = re.subn(r"(buildTypes\s*\{[\s\S]*?\n\s*release\s*\{)", r"\1\n            signingConfig signingConfigs.release", source, count=1)
           if attached != 1:
               raise SystemExit("Could not attach the signing config to buildTypes.release.")
           path.write_text(source)
