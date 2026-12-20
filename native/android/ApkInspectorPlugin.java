@@ -19,6 +19,9 @@ import androidx.activity.result.ActivityResult;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import android.util.Base64;
+import org.json.JSONObject;
 import java.security.MessageDigest;
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -68,12 +71,13 @@ public class ApkInspectorPlugin extends Plugin {
         if (selected.isEmpty()) { call.reject("No readable files were selected."); return; }
 
         JSArray files = new JSArray();
+        JSArray archives = new JSArray();
         for (Uri uri : selected) {
             String name = displayName(uri);
             try {
                 String lower = name == null ? "" : name.toLowerCase(Locale.US);
                 if (lower.endsWith(".apks") || lower.endsWith(".xapk")) {
-                    inspectArchive(uri, name, files);
+                    archives.put(inspectArchive(uri, name, files));
                 } else if (lower.endsWith(".apk")) {
                     files.put(inspectApkUri(uri, name));
                 } else {
@@ -91,20 +95,37 @@ public class ApkInspectorPlugin extends Plugin {
                 files.put(failed);
             }
         }
-        call.resolve(new JSObject().put("cancelled", false).put("files", files));
+        call.resolve(new JSObject().put("cancelled", false).put("files", files).put("archives", archives));
     }
 
-    private void inspectArchive(Uri uri, String archiveName, JSArray results) throws Exception {
+    private JSObject inspectArchive(Uri uri, String archiveName, JSArray results) throws Exception {
         int apkCount = 0;
         long totalExpanded = 0;
         java.util.List<ArchiveApk> extracted = new java.util.ArrayList<>();
         PackageInfo baseInfo = null;
+        byte[] manifestBytes = null;
+        byte[] iconBytes = null;
         try (InputStream raw = getContext().getContentResolver().openInputStream(uri);
              ZipInputStream zip = new ZipInputStream(raw)) {
             if (raw == null) throw new IllegalStateException("Android could not open this archive.");
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
-                if (entry.isDirectory() || !entry.getName().toLowerCase(Locale.US).endsWith(".apk")) {
+                if (entry.isDirectory()) {
+                    zip.closeEntry();
+                    continue;
+                }
+                String entryName = entry.getName().toLowerCase(Locale.US);
+                if (entryName.equals("manifest.json")) {
+                    manifestBytes = readZipEntryLimited(zip, 64 * 1024);
+                    zip.closeEntry();
+                    continue;
+                }
+                if (entryName.equals("icon.png")) {
+                    iconBytes = readZipEntryLimited(zip, 1024 * 1024);
+                    zip.closeEntry();
+                    continue;
+                }
+                if (!entryName.endsWith(".apk")) {
                     zip.closeEntry();
                     continue;
                 }
@@ -122,6 +143,32 @@ public class ApkInspectorPlugin extends Plugin {
             }
         }
         if (apkCount == 0) throw new IllegalArgumentException("No .apk entries were found in this archive.");
+        JSObject archive = new JSObject();
+        archive.put("fileName", archiveName);
+        if (manifestBytes != null) {
+            try {
+                JSONObject manifest = new JSONObject(new String(manifestBytes, java.nio.charset.StandardCharsets.UTF_8));
+                archive.put("manifestFound", true);
+                archive.put("packageName", manifest.optString("package_name", ""));
+                archive.put("versionName", manifest.optString("version_name", ""));
+                archive.put("versionCode", manifest.optString("version_code", ""));
+                archive.put("appName", manifest.optString("name", ""));
+                archive.put("minSdkVersion", manifest.optString("min_sdk_version", ""));
+                archive.put("targetSdkVersion", manifest.optString("target_sdk_version", ""));
+                archive.put("iconPath", manifest.optString("icon", ""));
+            } catch (Exception parseError) {
+                archive.put("manifestFound", false);
+                archive.put("manifestError", "Archive manifest.json could not be parsed.");
+            }
+        } else {
+            archive.put("manifestFound", false);
+        }
+        if (iconBytes != null) {
+            archive.put("iconFound", true);
+            archive.put("iconDataUrl", "data:image/png;base64," + Base64.encodeToString(iconBytes, Base64.NO_WRAP));
+        } else {
+            archive.put("iconFound", false);
+        }
         // Inspect base.apk first so split manifests that Android's PackageManager cannot
         // parse independently can be associated with the verified base package.
         extracted.sort((a, b) -> Boolean.compare(!a.name.equalsIgnoreCase("base.apk"), !b.name.equalsIgnoreCase("base.apk")));
@@ -155,6 +202,18 @@ public class ApkInspectorPlugin extends Plugin {
                 apk.file.delete();
             }
         }
+        return archive;
+    }
+
+    private byte[] readZipEntryLimited(InputStream input, int limit) throws Exception {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            if (output.size() + count > limit) throw new IllegalArgumentException("Archive metadata entry exceeds its size limit.");
+            output.write(buffer, 0, count);
+        }
+        return output.toByteArray();
     }
 
     private static class ArchiveApk {
