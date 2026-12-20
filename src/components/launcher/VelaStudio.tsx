@@ -70,6 +70,7 @@ export function VelaStudio() {
     root.dataset.velaTheme = theme;
     root.dataset.velaTexture = texture;
     root.style.setProperty("--vela-accent", accents[accent]);
+    root.style.setProperty("--color-accent", accents[accent]);
     root.classList.toggle("vela-reduce-motion", reduceMotion);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, accent, texture, reduceMotion }));
