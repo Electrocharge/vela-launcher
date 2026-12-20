@@ -117,5 +117,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: Vela v${{ github.ref_name }}
-          generate_release_notes: true
+          body_path: RELEASE_NOTES.md
           files: android/app/build/outputs/apk/release/*.apk
