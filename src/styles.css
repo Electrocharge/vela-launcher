@@ -208,3 +208,89 @@
 @keyframes vela-credits-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes vela-credits-card-in { from { opacity: 0; transform: translateY(22px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .vela-credits-backdrop, .vela-credits-card { animation-duration: .01ms !important; } }
+
+
+/* v0.1.0 interface refinement — intentionally excludes the startup splash and credits. */
+:root {
+  color-scheme: dark;
+  --vela-surface-glass: color-mix(in oklab, var(--color-panel) 88%, transparent);
+  --vela-shadow-soft: 0 16px 44px rgba(0, 0, 0, .18);
+}
+html { scroll-behavior: smooth; }
+body {
+  background-image:
+    radial-gradient(ellipse at 12% -10%, color-mix(in oklab, var(--color-accent) 9%, transparent), transparent 38%),
+    radial-gradient(ellipse at 95% 45%, color-mix(in oklab, #64748b 7%, transparent), transparent 34%);
+  background-attachment: fixed;
+}
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled) { transition: transform 160ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease; }
+button:not(:disabled):active { transform: scale(.975); }
+.vela-sidebar {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-panel) 76%, transparent), transparent 72%);
+  border-color: color-mix(in oklab, var(--color-line) 76%, transparent);
+}
+.vela-brand { padding: .55rem .45rem .85rem; }
+.vela-brand svg { filter: drop-shadow(0 5px 14px color-mix(in oklab, var(--color-accent) 24%, transparent)); }
+.vela-nav-item {
+  position: relative;
+  border: 1px solid transparent;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.vela-nav-item:hover { background: color-mix(in oklab, var(--color-raised) 72%, transparent); color: var(--color-fg); }
+.vela-nav-item.vela-nav-active {
+  border-color: color-mix(in oklab, var(--color-accent) 25%, var(--color-line));
+  background: linear-gradient(100deg, color-mix(in oklab, var(--color-accent) 15%, var(--color-raised)), var(--color-raised));
+  box-shadow: inset 3px 0 0 var(--color-accent), 0 6px 18px rgba(0,0,0,.12);
+}
+.vela-nav-item.vela-nav-active svg { color: var(--color-accent); }
+.vela-mobile-header {
+  background: color-mix(in oklab, var(--color-ink) 82%, transparent);
+  backdrop-filter: blur(18px);
+  border-color: color-mix(in oklab, var(--color-line) 72%, transparent);
+}
+.vela-bottom-nav {
+  background: color-mix(in oklab, var(--color-panel) 88%, transparent);
+  backdrop-filter: blur(22px) saturate(140%);
+  border-color: color-mix(in oklab, var(--color-line) 78%, transparent);
+  padding-top: .25rem;
+}
+.vela-nav-mobile { position: relative; color: var(--color-muted); transition: color 180ms ease; }
+.vela-nav-mobile.vela-nav-active { color: var(--color-accent); }
+.vela-nav-mobile.vela-nav-active::before {
+  content: ""; position: absolute; top: 0; width: 1.8rem; height: 2px;
+  border-radius: 999px; background: var(--color-accent);
+  box-shadow: 0 0 14px color-mix(in oklab, var(--color-accent) 55%, transparent);
+}
+.vela-page-shell { min-height: calc(100dvh - 1px); }
+.page-transition { animation: vela-page-in 320ms cubic-bezier(.2,.75,.25,1) both; }
+@keyframes vela-page-in {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(.995); filter: blur(3px); }
+  65% { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.studio-card, article.rounded-2xl.border, article.rounded-3xl.border {
+  box-shadow: var(--vela-shadow-soft);
+  transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+.studio-card:hover { border-color: color-mix(in oklab, var(--color-accent) 30%, var(--color-line)); }
+.studio-tab { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+.studio-tab-active { box-shadow: 0 6px 20px color-mix(in oklab, var(--color-accent) 18%, transparent); }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+select, textarea {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: color-mix(in oklab, var(--color-accent) 68%, var(--color-line));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 12%, transparent);
+}
+[class*="rounded-2xl"][class*="border-line"],
+[class*="rounded-xl"][class*="border-line"] { transition: border-color 180ms ease, background-color 180ms ease; }
+@media (max-width: 767px) {
+  .vela-page-shell > section { padding-top: 1.15rem; }
+  .vela-bottom-nav { box-shadow: 0 -10px 30px rgba(0,0,0,.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-transition { animation: none !important; }
+  button:not(:disabled), .studio-card, .studio-tab { transition: none !important; }
+}
