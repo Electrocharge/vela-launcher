@@ -63,3 +63,25 @@ Vela was developed with assistance from ChatGPT. The FastStrap project is credit
 - 👤 Creator: https://github.com/Electrocharge
 
 **Thanks for checking out Vela v0.1.0!** 💜
+
+## 📲 Installation & compatibility
+- **Platform:** Android.
+- **Minimum Android version:** Android 7.0 (API 24) or later, based on the current build configuration.
+- **Roblox package:** the launcher detects and opens the official Android package, `com.roblox.client`, when it is installed.
+- **Installation:** download the signed APK attached to this release, allow installation from the source you used if Android asks, and install it normally.
+- **Updates:** install newer Vela releases over the existing app where Android permits. Keep the same signing identity for future releases; a differently signed build may not update the installed copy.
+
+## 🧭 What the tools actually change
+- **Profiles and FFlags:** Vela edits profile data and can prepare a JSON configuration file. That does not guarantee Roblox reads or applies the values.
+- **Creator assets:** Dark Texture Lab, Image Darkener, and Skybox Studio produce image assets that can be used in creator workflows. They do not inject assets into the Roblox app.
+- **Display preview:** aspect-ratio and dimension controls are visual planning tools; they do not alter Roblox's internal render resolution.
+- **APK Inspector:** reads package metadata and certificate information from selected APK files. It does not install or run them.
+- **Launcher sessions:** instance, boot, joining, and place-session views are Vela-side management/interface features; they are not independent Roblox processes.
+
+## 🔐 Release integrity
+- This release is built by the repository's GitHub Actions workflow.
+- The release workflow signs the Android APK using the project's configured Android release keystore and verifies the APK signature before publishing.
+- Keep the release keystore and its passwords backed up securely. Future updates intended to install over this release must use the same signing key.
+
+## 📝 First-release notes
+Vela **v0.1.0** is an initial release. Some Roblox-facing configuration features are experimental or preview-only, as identified above. Roblox client updates, Android version differences, device permissions, and Roblox-side configuration allowlists can affect whether experimental settings have any effect. Please treat the stated limitations as part of the feature description, not as guarantees of Roblox compatibility.
