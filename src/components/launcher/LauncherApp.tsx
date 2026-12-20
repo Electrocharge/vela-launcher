@@ -67,6 +67,7 @@ export function LauncherApp() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [showCredits, setShowCredits] = useState(false);
+  const [creditsReady, setCreditsReady] = useState(false);
 
   useEffect(() => {
     const reveal = window.setTimeout(() => setMenuVisible(true), 1650);
@@ -74,6 +75,13 @@ export function LauncherApp() {
     const credits = window.setTimeout(() => setShowCredits(true), 2700);
     return () => { window.clearTimeout(reveal); window.clearTimeout(remove); window.clearTimeout(credits); };
   }, []);
+
+  useEffect(() => {
+    if (!showCredits) return;
+    setCreditsReady(false);
+    const unlock = window.setTimeout(() => setCreditsReady(true), 5000);
+    return () => window.clearTimeout(unlock);
+  }, [showCredits]);
 
   if (running) return <ClientOverlay />;
 
@@ -154,7 +162,7 @@ export function LauncherApp() {
               <p className="text-sm font-medium">AI assistance</p>
               <p className="mt-1 text-xs leading-relaxed text-muted">This project was assisted by ChatGPT.</p>
             </div>
-            <button type="button" onClick={() => setShowCredits(false)} className="mt-5 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-ink transition-transform active:scale-[.98]">Let’s go</button>
+            <button type="button" disabled={!creditsReady} onClick={() => setShowCredits(false)} className="mt-5 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-ink transition-all active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-45">{creditsReady ? "Let’s go!" : "Please wait 5 seconds…"}</button>
           </div>
         </section>
       </div>
