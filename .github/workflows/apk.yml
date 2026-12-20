@@ -2,7 +2,7 @@ name: Android APK and signed release
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -42,7 +42,7 @@ jobs:
           npx cap sync android
 
       - name: Assemble debug APK
-        if: startsWith(github.ref, 'refs/heads/')
+        if: github.ref == 'refs/heads/main'
         working-directory: android
         run: chmod +x ./gradlew && ./gradlew assembleDebug --no-daemon
 
@@ -54,8 +54,21 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Resolve release tag
+        id: release_meta
+        if: startsWith(github.ref, 'refs/tags/') || startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/release/')
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="${GITHUB_REF_NAME#release/}"
+          fi
+          [[ "$tag" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || { echo "Invalid release branch/tag: $tag (expected vX.Y.Z)" >&2; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       - name: Check release signing secrets
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || startsWith(github.ref, 'refs/heads/release/')
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -107,7 +120,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          name: vela-v0.1.0-release
+          name: vela-${{ steps.release_meta.outputs.tag }}-release
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -116,6 +129,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          name: Vela ${{ github.ref_name }}
+          name: Vela ${{ steps.release_meta.outputs.tag }}
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           body_path: RELEASE_NOTES.md
           files: android/app/build/outputs/apk/release/*.apk
