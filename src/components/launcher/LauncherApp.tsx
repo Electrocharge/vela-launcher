@@ -47,7 +47,7 @@ type Tab = "fflags" | "instances" | "builds" | "profiles" | "places" | "setup" |
 
 const TABS: { id: Tab; label: string; icon: typeof Boxes }[] = [
   { id: "instances", label: "Launch", icon: Play },
-  { id: "fflags", label: "FFlags", icon: SlidersHorizontal },
+  { id: "fflags", label: "Roblox Editor", icon: SlidersHorizontal },
   { id: "setup", label: "Customize", icon: Settings2 },
   { id: "import", label: "APK Import", icon: Boxes },
 ];
@@ -84,7 +84,7 @@ export function LauncherApp() {
             ))}
           </nav>
           <p className="px-2 text-xs leading-relaxed text-muted">
-            Manage independent FFlag profiles without modifying Roblox.
+            Manage Roblox configuration profiles and creator tools.
           </p>
         </aside>
         <div className="min-w-0 flex-1 pb-20 md:pb-0">
