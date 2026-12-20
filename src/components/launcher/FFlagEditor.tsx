@@ -199,8 +199,8 @@ function FFlagEditorContent() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-accent"><SlidersHorizontal className="size-4" /><span className="text-xs font-semibold uppercase tracking-widest">Independent configuration</span></div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">FFlag Editor</h1>
-          <p className="mt-1 max-w-xl text-sm text-muted">Experimental mode: add any flag name with a string, number, or boolean value. Vela does not check Roblox’s allowlist; unsupported flags may be ignored by Roblox.</p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Roblox Editor</h1>
+          <p className="mt-1 max-w-xl text-sm text-muted">Manage experimental Fast Flags with string, number, or boolean values. Roblox decides which flags it accepts. Vela does not check Roblox’s allowlist; unsupported flags may be ignored by Roblox.</p>
         </div>
         <span className="rounded-lg border border-line px-3 py-2 font-mono text-xs text-muted">{active.flags.length} flags · {data.profiles.length} profiles</span>
       </header>
@@ -316,7 +316,7 @@ class FFlagEditorBoundary extends Component<{ children: ReactNode }, { error: st
       return (
         <section className="px-4 py-8 md:px-8" role="alert">
           <div className="mx-auto max-w-xl rounded-2xl border border-red-500/30 bg-red-500/5 p-5">
-            <h1 className="text-xl font-semibold">FFlag Editor couldn't open</h1>
+            <h1 className="text-xl font-semibold">Roblox Editor couldn't open</h1>
             <p className="mt-2 text-sm text-muted">Vela caught an error instead of leaving this page blank. Please report this message.</p>
             <pre className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-ink p-3 text-xs">{this.state.error}</pre>
             <button type="button" className="mt-4 rounded-xl border border-line px-4 py-2 text-sm" onClick={() => this.setState({ error: null })}>Try again</button>
