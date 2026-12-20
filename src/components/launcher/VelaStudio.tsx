@@ -108,6 +108,9 @@ export function VelaStudio() {
   const [skyboxUrl, setSkyboxUrl] = useState("");
   const [skyFaces, setSkyFaces] = useState<Partial<Record<SkyFace, { name: string; url: string }>>>({});
   const [stretch, setStretch] = useState(100);
+  const [resolutionPreset, setResolutionPreset] = useState("20:9");
+  const [customWidth, setCustomWidth] = useState("2400");
+  const [customHeight, setCustomHeight] = useState("1080");
   const [checklist, setChecklist] = useState([false, false, false]);
   const [pattern, setPattern] = useState<TexturePattern>("speckle");
   const [tone, setTone] = useState("#171b22");
@@ -253,6 +256,19 @@ export function VelaStudio() {
               <div className="flex items-center gap-2"><MonitorSmartphone className="size-5 text-accent"/><h2 className="text-lg font-semibold">Display controls</h2></div>
               <p className="mt-1 text-sm text-muted">Preview aspect-ratio changes and open Android's supported settings for Roblox.</p>
               <label className="mt-6 block text-sm"><span className="flex justify-between"><span>Preview width</span><strong>{stretch}%</strong></span><input className="mt-3 w-full accent-accent" type="range" min="65" max="100" step="1" value={stretch} onChange={e=>setStretch(Number(e.target.value))}/></label>
+              <div className="mt-5 border-t border-line pt-4">
+                <h3 className="text-sm font-semibold">Resolution presets</h3>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {["16:9","20:9","21:9"].map(preset => <button key={preset} type="button" onClick={() => { setResolutionPreset(preset); setStretch(preset === "16:9" ? 80 : preset === "20:9" ? 92 : 100); }} aria-pressed={resolutionPreset === preset} className={"rounded-xl border px-3 py-3 text-sm font-semibold " + (resolutionPreset === preset ? "border-accent bg-accent/10 text-fg" : "border-line text-muted")}>{preset}</button>)}
+                </div>
+                <h3 className="mt-5 text-sm font-semibold">Custom resolution</h3>
+                <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <input aria-label="Custom resolution width" inputMode="numeric" value={customWidth} onChange={e => { setCustomWidth(e.target.value.replace(/[^0-9]/g, "")); setResolutionPreset("custom"); }} placeholder="Width" className="min-w-0 rounded-xl border border-line bg-ink px-3 py-3 text-sm"/>
+                  <span className="text-muted">×</span>
+                  <input aria-label="Custom resolution height" inputMode="numeric" value={customHeight} onChange={e => { setCustomHeight(e.target.value.replace(/[^0-9]/g, "")); setResolutionPreset("custom"); }} placeholder="Height" className="min-w-0 rounded-xl border border-line bg-ink px-3 py-3 text-sm"/>
+                </div>
+                <p className="mt-2 text-xs text-muted">Preview only. Vela cannot force Roblox's internal render resolution or viewport ratio.</p>
+              </div>
               <button type="button" className={`${ghostBtn} mt-4 w-full justify-center`} onClick={()=>setStretch(100)}><RotateCcw className="size-4"/> Reset preview</button>
               <div className="mt-5 grid gap-2"><button type="button" className={`${ghostBtn} w-full justify-center`} onClick={()=>void openRobloxSettings()}><Smartphone className="size-4"/> Open Roblox app settings</button><button type="button" className={`${ghostBtn} w-full justify-center`} onClick={()=>void openDisplaySettings()}><MonitorSmartphone className="size-4"/> Open Android display settings</button></div>
               {displayMessage && <p role="status" className="mt-3 rounded-xl border border-line bg-ink p-3 text-xs text-muted">{displayMessage}</p>}
