@@ -31,6 +31,7 @@ import { useLauncher } from "@/lib/launcher/store";
 import { ClientOverlay } from "@/components/launcher/ClientSession";
 import { FFlagEditor } from "@/components/launcher/FFlagEditor";
 import { ApkImportView } from "@/components/launcher/ApkImportView";
+import { VelaStudio } from "@/components/launcher/VelaStudio";
 import {
   fieldClass,
   ghostBtn,
@@ -46,7 +47,7 @@ type Tab = "fflags" | "instances" | "builds" | "profiles" | "places" | "setup" |
 const TABS: { id: Tab; label: string; icon: typeof Boxes }[] = [
   { id: "instances", label: "Launch", icon: Play },
   { id: "fflags", label: "FFlags", icon: SlidersHorizontal },
-  { id: "setup", label: "Setup", icon: Settings2 },
+  { id: "setup", label: "Customize", icon: Settings2 },
   { id: "import", label: "APK Import", icon: Boxes },
 ];
 
@@ -93,13 +94,15 @@ export function LauncherApp() {
               <p className="mt-1 text-xs text-muted">FFlag configuration</p>
             </div>
           </header>
-          {tab === "fflags" ? <FFlagEditor /> : null}
-          {tab === "instances" ? <InstancesView /> : null}
-          {tab === "builds" ? <BuildsView onCreated={() => setTab("instances")} /> : null}
-          {tab === "profiles" ? <ProfilesView /> : null}
-          {tab === "places" ? <PlacesView /> : null}
-          {tab === "setup" ? <SetupView /> : null}
-          {tab === "import" ? <ApkImportView /> : null}
+          <main key={tab} className="page-transition">
+            {tab === "fflags" ? <FFlagEditor /> : null}
+            {tab === "instances" ? <InstancesView /> : null}
+            {tab === "builds" ? <BuildsView onCreated={() => setTab("instances")} /> : null}
+            {tab === "profiles" ? <ProfilesView /> : null}
+            {tab === "places" ? <PlacesView /> : null}
+            {tab === "setup" ? <SetupView /> : null}
+            {tab === "import" ? <ApkImportView /> : null}
+          </main>
         </div>
       </div>
       <nav className="nav-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-panel md:hidden">
@@ -572,8 +575,10 @@ function SetupView() {
   const [confirm, setConfirm] = useState(false);
 
   return (
+    <>
+    <VelaStudio />
     <section className="px-4 py-5 md:px-8 md:py-8">
-      <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Setup</h1>
+      <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Launcher settings</h1>
       <div className="mt-5 max-w-xl space-y-3">
         <ToggleRow
           on={bootFast}
@@ -625,6 +630,7 @@ function SetupView() {
         )}
       </div>
     </section>
+    </>
   );
 }
 
