@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AlertCircle, CheckCircle2, FileArchive, Fingerprint, Upload } from "lucide-react";
-import { ApkInspector, type ImportedApk } from "@/lib/apk-inspector";
+import { ApkInspector, type ImportedApk, type ImportedArchive } from "@/lib/apk-inspector";
 import { ghostBtn, primaryBtn } from "@/components/launcher/chrome";
 
 function formatSize(bytes?: number) {
@@ -11,6 +11,7 @@ function formatSize(bytes?: number) {
 
 export function ApkImportView() {
   const [files, setFiles] = useState<ImportedApk[]>([]);
+  const [archives, setArchives] = useState<ImportedArchive[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -30,7 +31,10 @@ export function ApkImportView() {
     setError("");
     try {
       const result = await ApkInspector.pickApks();
-      if (!result.cancelled) setFiles(result.files ?? []);
+      if (!result.cancelled) {
+        setFiles(result.files ?? []);
+        setArchives(result.archives ?? []);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -71,6 +75,17 @@ export function ApkImportView() {
 
       {files.length > 0 ? (
         <>
+          {archives.map((archive) => (
+            <article key={archive.fileName} className="mt-4 flex max-w-2xl items-center gap-4 rounded-2xl border border-line bg-panel p-4">
+              {archive.iconDataUrl ? <img src={archive.iconDataUrl} alt="App icon from archive" className="size-14 shrink-0 rounded-xl object-contain" /> : <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-raised text-muted"><FileArchive className="size-6" /></div>}
+              <div className="min-w-0 flex-1">
+                <h2 className="font-semibold">Archive metadata · {archive.appName || archive.fileName}</h2>
+                <p className="mt-1 break-all text-xs text-muted">{archive.packageName || "Package not listed"} · {archive.versionName || "Version unknown"} ({archive.versionCode || "?"})</p>
+                <p className="mt-1 text-xs text-muted">{archive.manifestFound ? "manifest.json read" : archive.manifestError || "manifest.json not found"} · {archive.iconFound ? "icon loaded" : "icon not found"}</p>
+                {archive.targetSdkVersion ? <p className="mt-1 text-xs text-muted">Target SDK {archive.targetSdkVersion} · Minimum SDK {archive.minSdkVersion || "unknown"}</p> : null}
+              </div>
+            </article>
+          ))}
           <article className="mt-4 max-w-2xl rounded-2xl border border-line bg-panel p-4">
             <div className="flex items-center gap-2">
               {validSet ? <CheckCircle2 className="size-5 text-emerald-300" /> : <AlertCircle className="size-5 text-amber-300" />}
