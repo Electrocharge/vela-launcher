@@ -47,7 +47,7 @@ jobs:
         run: chmod +x ./gradlew && ./gradlew assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/heads/')
+        if: github.ref == 'refs/heads/main'
         with:
           name: vela-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
