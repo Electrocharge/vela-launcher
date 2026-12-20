@@ -56,7 +56,15 @@ export function ApkImportView() {
         </p>
       </header>
 
-      <article className="mt-6 max-w-2xl rounded-2xl border border-line bg-panel p-4">
+      <aside className="mt-4 max-w-2xl rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
+        <h2 className="font-semibold text-amber-100">Inspection only — not a launch source</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          Recognising an APK archive does not install it or switch the Roblox app used by Vela.
+          The Launch tab opens the official Roblox app already installed on this device.
+        </p>
+      </aside>
+
+      <article className="mt-4 max-w-2xl rounded-2xl border border-line bg-panel p-4">
         <div className="flex items-start gap-3">
           <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-raised text-accent">
             <FileArchive className="size-5" />
