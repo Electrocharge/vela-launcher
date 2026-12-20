@@ -42,7 +42,7 @@ Vela is an Android companion for Roblox configuration profiles, creator-asset pr
 - 📱 Responsive desktop sidebar and mobile bottom navigation.
 - 🪄 Refined navigation, editor tabs, focus feedback, and animated page transitions.
 - 🎬 Cinematic startup artwork and post-startup credits dialog.
-- 💌 Credits link to FastStrap and the creator's GitHub profile and acknowledge ChatGPT assistance.
+- 💌 Credits acknowledge the projects and people that helped inspire and shape Vela.
 
 ## ⚠️ Important Limitations
 - Vela launches the **official Roblox Android app**; it does not host Roblox or create an alternate Roblox runtime.
@@ -53,7 +53,9 @@ Vela is an Android companion for Roblox configuration profiles, creator-asset pr
 - Boot, join, and place-session screens are simulated Vela UI, not a Roblox runtime.
 
 ## 🙌 Credits
-Vela was developed with assistance from ChatGPT. FastStrap is credited as inspiration for the FFlag workflow; Vela is a separate project.
+Vela was developed with assistance from ChatGPT. **LeviLauncher for Android inspired Electrocharge to start creating apps for Android**, and played an important part in the journey that led to Vela. FastStrap is credited as inspiration for the FFlag workflow; Vela is a separate project.
 
-- 🔗 [FastStrap](https://github.com/chardxDev/FastStrap)
+- 📱 **LeviLauncher for Android** — inspiration to begin Android app development.
+- 🔗 [FastStrap](https://github.com/chardxDev/FastStrap) — inspiration for the FFlag workflow.
 - 👤 [Creator GitHub profile](https://github.com/Electrocharge)
+- 🤖 **ChatGPT** — development assistance.
