@@ -14,7 +14,20 @@ const starter = (): SavedData => {
   const id = newId();
   return { schema: 1, activeId: id, profiles: [{ id, name: "Default", flags: [], updatedAt: Date.now() }] };
 };
-type FlagGroup = "all" | "graphics" | "performance" | "display";
+type FlagGroup = "all" | "featured" | "graphics" | "performance" | "display";
+const FEATURED_FLAGS: { key: string; value: FlagValue; category: string; description: string; platform: string }[] = [
+  { key: "DFFlagTextureQualityOverrideEnabled", value: true, category: "Textures", description: "Enables the manual texture-quality override when supported.", platform: "Platform support varies" },
+  { key: "DFIntTextureQualityOverride", value: 2, category: "Textures", description: "Texture quality override (community lists describe 0–3).", platform: "Platform support varies" },
+  { key: "DFIntDebugFRMQualityLevelOverride", value: 0, category: "Graphics", description: "Rendering quality override; 0 is commonly used to leave it disabled.", platform: "Platform support varies" },
+  { key: "FIntDebugForceMSAASamples", value: 0, category: "Graphics", description: "MSAA sample override. The supplied community list describes 1, 2, 4 or 8; zero leaves it unset.", platform: "GPU / platform dependent" },
+  { key: "DFIntCSGLevelOfDetailSwitchingDistance", value: 0, category: "Geometry", description: "Controls a CSG level-of-detail distance in builds that recognise it.", platform: "Platform support varies" },
+  { key: "DFIntCSGLevelOfDetailSwitchingDistanceL12", value: 0, category: "Geometry", description: "CSG level-of-detail distance for lower graphics levels.", platform: "Platform support varies" },
+  { key: "DFIntCSGLevelOfDetailSwitchingDistanceL23", value: 0, category: "Geometry", description: "CSG level-of-detail distance for mid graphics levels.", platform: "Platform support varies" },
+  { key: "DFIntCSGLevelOfDetailSwitchingDistanceL34", value: 0, category: "Geometry", description: "CSG level-of-detail distance for higher graphics levels.", platform: "Platform support varies" },
+  { key: "FIntFRMMaxGrassDistance", value: 0, category: "Terrain", description: "Maximum terrain-grass render distance; effect depends on client build.", platform: "Platform support varies" },
+  { key: "FIntFRMMinGrassDistance", value: 0, category: "Terrain", description: "Minimum terrain-grass render distance; effect depends on client build.", platform: "Platform support varies" },
+  { key: "FFlagDebugSkyGray", value: false, category: "Debug visuals", description: "Legacy/community sky debug flag; may be ignored by current Player builds.", platform: "Unverified / likely legacy" },
+];
 const getFlagGroup = (key: string): Exclude<FlagGroup, "all"> => {
   if (/Texture|CSG|Graphics|Sky|Voxel|Grass|FRM/i.test(key)) return "graphics";
   if (/DPI|Fullscreen|AltEnter/i.test(key)) return "display";
@@ -142,7 +155,8 @@ function FFlagEditorContent() {
   const updateActive = (patch: Partial<Profile>) => setData(current => ({
     ...current, profiles: current.profiles.map(p => p.id === active.id ? { ...p, ...patch, updatedAt: Date.now() } : p),
   }));
-  const visibleFlags = useMemo(() => active.flags.filter(flag => flag.key.toLowerCase().includes(query.trim().toLowerCase()) && (group === "all" || getFlagGroup(flag.key) === group)).sort((a, b) => a.key.localeCompare(b.key)), [active.flags, query, group]);
+  const featuredKeys = useMemo(() => new Set(FEATURED_FLAGS.map(flag => flag.key)), []);
+  const visibleFlags = useMemo(() => active.flags.filter(flag => flag.key.toLowerCase().includes(query.trim().toLowerCase()) && (group === "all" || (group === "featured" ? featuredKeys.has(flag.key) : getFlagGroup(flag.key) === group))).sort((a, b) => a.key.localeCompare(b.key)), [active.flags, query, group, featuredKeys]);
 
   const addFlag = () => {
     const key = keyInput.trim();
@@ -235,9 +249,30 @@ function FFlagEditorContent() {
           <div className="mt-5 grid gap-2 sm:grid-cols-[1fr_150px]">
             <div className="flex items-center gap-2 rounded-xl border border-line bg-ink px-3"><Search className="size-4 text-muted" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search flags..." aria-label="Search flags" className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none" /></div>
             <select value={group} onChange={e => setGroup(e.target.value as FlagGroup)} aria-label="Filter flag category" className="rounded-xl border border-line bg-ink px-3 py-3 text-sm">
-              <option value="all">All categories</option><option value="graphics">Graphics</option><option value="performance">Performance</option><option value="display">Display</option>
+              <option value="all">All categories</option><option value="featured">Featured</option><option value="graphics">Graphics</option><option value="performance">Performance</option><option value="display">Display</option>
             </select>
           </div>
+          {group === "featured" ? (
+            <div className="mt-4 space-y-2">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+                <p className="text-sm font-semibold text-amber-200">Featured community flags</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">Curated from the list you supplied. These are not certified as currently allowlisted or supported on Android. Roblox may ignore them; desktop-only graphics APIs are intentionally not included.</p>
+              </div>
+              {FEATURED_FLAGS.filter(flag => flag.key.toLowerCase().includes(query.trim().toLowerCase())).map(flag => {
+                const added = active.flags.some(item => item.key === flag.key);
+                return <div key={flag.key} className="rounded-xl border border-line bg-ink p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-all font-mono text-sm">{flag.key}</p>
+                      <p className="mt-1 text-xs text-muted">{flag.category} · {typeof flag.value} · {flag.platform}</p>
+                      <p className="mt-2 text-xs leading-relaxed text-muted">{flag.description}</p>
+                    </div>
+                    <button type="button" disabled={added} onClick={() => { updateActive({ flags: [...active.flags, { key: flag.key, value: flag.value }] }); setNotice(flag.key + " added to " + active.name + "."); }} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-ink disabled:opacity-40">{added ? "Added" : "Add flag"}</button>
+                  </div>
+                </div>;
+              })}
+            </div>
+          ) : null}
           <div className="mt-3 space-y-2">
             {visibleFlags.length === 0 ? <p className="rounded-xl border border-dashed border-line px-3 py-8 text-center text-sm text-muted">{active.flags.length ? "No flags match your search." : "This profile is empty. Add a flag or import a JSON file."}</p> : visibleFlags.map(flag => {
               const type = typeof flag.value;
