@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, FileUp, Plus, Search, SlidersHorizontal, Trash2, Check, AlertTriangle } from "lucide-react";
+import { Download, FileUp, Plus, Search, SlidersHorizontal, Trash2, Check, AlertTriangle, ShieldCheck, RefreshCw } from "lucide-react";
+import { ShizukuBridge, type ShizukuStatus } from "@/lib/shizuku";
 
 type FlagValue = string | number | boolean;
 type Flag = { key: string; value: FlagValue };
@@ -68,6 +69,80 @@ export function FFlagEditor() {
   const [notice, setNotice] = useState("");
   const [profileName, setProfileName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [shizuku, setShizuku] = useState<ShizukuStatus | null>(null);
+  const [shizukuBusy, setShizukuBusy] = useState(false);
+  const [shizukuMessage, setShizukuMessage] = useState("");
+  const [shizukuError, setShizukuError] = useState("");
+
+  const refreshShizuku = async () => {
+    try {
+      const status = await ShizukuBridge.getStatus();
+      setShizuku(status);
+      setShizukuError("");
+    } catch (cause) {
+      setShizuku(null);
+      setShizukuError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  useEffect(() => { void refreshShizuku(); }, []);
+
+  const connectShizuku = async () => {
+    setShizukuBusy(true);
+    setShizukuError("");
+    setShizukuMessage("");
+    try {
+      const current = await ShizukuBridge.getStatus();
+      setShizuku(current);
+      if (!current.running) {
+        setShizukuMessage("Start Shizuku from the Shizuku app, then refresh this status.");
+        return;
+      }
+      const result = await ShizukuBridge.requestPermission();
+      const updated = await ShizukuBridge.getStatus();
+      setShizuku(updated);
+      setShizukuMessage(result.granted && updated.permissionGranted
+        ? "Shizuku permission granted."
+        : "Shizuku permission was not granted.");
+    } catch (cause) {
+      setShizukuError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setShizukuBusy(false);
+    }
+  };
+
+  const stageWithShizuku = async () => {
+    if (!shizuku?.permissionGranted || !active.flags.length) return;
+    setShizukuBusy(true);
+    setShizukuError("");
+    setShizukuMessage("");
+    try {
+      const json = JSON.stringify(Object.fromEntries(active.flags), null, 2);
+      const result = await ShizukuBridge.stageAndRestart({ json });
+      setShizukuMessage(result.message);
+    } catch (cause) {
+      setShizukuError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setShizukuBusy(false);
+      await refreshShizuku();
+    }
+  };
+
+  const clearShizukuStage = async () => {
+    setShizukuBusy(true);
+    setShizukuError("");
+    setShizukuMessage("");
+    try {
+      const result = await ShizukuBridge.clearStagedConfig();
+      setShizukuMessage(result.removed
+        ? "Staged file removed. This does not change Roblox's private app data."
+        : "No staged file was removed.");
+    } catch (cause) {
+      setShizukuError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setShizukuBusy(false);
+    }
+  };
 
   useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }, [data]);
 
@@ -186,9 +261,43 @@ export function FFlagEditor() {
             <div className="mt-3 flex gap-2"><input value={profileName} onChange={e => setProfileName(e.target.value)} placeholder="New profile name" maxLength={32} className="min-w-0 flex-1 rounded-xl border border-line bg-ink px-3 py-3 text-sm" /><button onClick={createProfile} disabled={!profileName.trim()} aria-label="Create profile" className="rounded-xl bg-raised px-3 disabled:opacity-40"><Plus className="size-4" /></button></div>
             <ul className="mt-3 space-y-2">{data.profiles.map(p => <li key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"><button onClick={() => setData(current => ({ ...current, activeId: p.id }))} className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-medium">{p.name}</span><span className="text-xs text-muted">{p.flags.length} flags</span></button>{p.id === active.id ? <Check className="size-4 text-accent" /> : null}</li>)}</ul>
           </div>
+          <div className="rounded-2xl border border-line bg-panel p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2"><ShieldCheck className="size-4 text-accent" /><h3 className="font-semibold">Shizuku integration</h3></div>
+              <span className={`rounded-full border px-2 py-1 text-xs ${shizuku?.permissionGranted ? "border-emerald-500/40 text-emerald-300" : "border-line text-muted"}`}>
+                {shizuku?.permissionGranted ? "Connected" : shizuku?.running ? "Permission needed" : "Not connected"}
+              </span>
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              {shizuku?.running
+                ? shizuku.permissionGranted ? "Vela has Shizuku permission." : "Shizuku is running. Grant Vela permission to continue."
+                : "Start Shizuku from its app. Vela cannot start the Shizuku service for you."}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className={ghostBtn} onClick={() => void refreshShizuku()} disabled={shizukuBusy}>
+                <RefreshCw className="mr-1 inline size-4" />Refresh
+              </button>
+              <button type="button" className={primaryBtn} onClick={() => void connectShizuku()} disabled={shizukuBusy}>
+                {shizukuBusy ? "Working…" : shizuku?.permissionGranted ? "Check permission" : "Connect / grant access"}
+              </button>
+            </div>
+            <button type="button" className="mt-3 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-ink disabled:opacity-40"
+              onClick={() => void stageWithShizuku()} disabled={shizukuBusy || !shizuku?.permissionGranted || active.flags.length === 0}>
+              {shizukuBusy ? "Working…" : "Stage profile & restart Roblox"}
+            </button>
+            <button type="button" className="mt-2 w-full rounded-xl border border-line px-4 py-2 text-sm text-muted disabled:opacity-40"
+              onClick={() => void clearShizukuStage()} disabled={shizukuBusy || !shizuku?.permissionGranted}>
+              Remove staged configuration
+            </button>
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              Experimental: writes the selected JSON to /data/local/tmp/ClientAppSettings.json, then restarts the official app. This is not Roblox's private configuration directory, and Vela cannot verify that Roblox reads or applies it.
+            </p>
+            {shizukuMessage ? <p role="status" className="mt-3 rounded-xl border border-line bg-ink p-3 text-sm text-muted">{shizukuMessage}</p> : null}
+            {shizukuError ? <p role="alert" className="mt-3 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-200">{shizukuError}</p> : null}
+          </div>
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
             <div className="flex items-center gap-2 text-amber-200"><AlertTriangle className="size-4" /><h3 className="font-semibold">Important limitation</h3></div>
-            <p className="mt-2 text-sm leading-relaxed text-muted">Roblox has said mobile reads local configuration differently from desktop. This Android build only stores and exports allowlisted profiles; it does not alter Roblox files or claim that flags are active. Allowlist membership can change, and Android support for a particular setting is not guaranteed.</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Roblox has said mobile reads local configuration differently from desktop. Vela can now stage an experimental JSON file through Shizuku in /data/local/tmp and restart the official app, but this is not Roblox private storage and does not prove that Roblox reads or applies the file. Allowlist membership and Android support can change.</p>
           </div>
           {error ? <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-200">{error}</p> : null}
           {notice ? <p role="status" className="rounded-xl border border-line bg-panel p-3 text-sm text-muted">{notice}</p> : null}
