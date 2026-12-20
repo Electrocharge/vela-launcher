@@ -101,8 +101,8 @@ export function LauncherApp() {
     <div className={menuVisible ? "vela-menu-drop" : "vela-menu-hidden"}>
     <div className="min-h-dvh bg-ink text-fg">
       <div className="mx-auto flex min-h-dvh max-w-6xl">
-        <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line px-3 py-5 md:flex">
-          <div className="flex items-center gap-3 px-2">
+        <aside className="vela-sidebar sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-5 md:flex">
+          <div className="vela-brand flex items-center gap-3 px-2">
             <Mark className="size-9" />
             <div>
               <p className="font-semibold leading-none">Vela</p>
@@ -119,14 +119,14 @@ export function LauncherApp() {
           </p>
         </aside>
         <div className="min-w-0 flex-1 pb-20 md:pb-0">
-          <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-ink px-4 py-3 md:hidden">
+          <header className="vela-mobile-header sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-ink px-4 py-3 md:hidden">
             <Mark className="size-8" />
             <div>
               <p className="font-semibold leading-none">Vela</p>
               <p className="mt-1 text-xs text-muted">FFlag configuration</p>
             </div>
           </header>
-          <main key={tab} className="page-transition">
+          <main key={tab} className="page-transition vela-page-shell">
             {tab === "fflags" ? <RobloxEditor /> : null}
             {tab === "instances" ? <InstancesView /> : null}
             {tab === "builds" ? <BuildsView onCreated={() => setTab("instances")} /> : null}
@@ -137,7 +137,7 @@ export function LauncherApp() {
           </main>
         </div>
       </div>
-      <nav className="nav-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-panel md:hidden">
+      <nav className="vela-bottom-nav nav-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-panel md:hidden">
         {TABS.map((item) => (
           <NavButton key={item.id} item={item} active={tab === item.id} onSelect={setTab} compact />
         ))}
@@ -199,7 +199,7 @@ function NavButton({
       <button
         type="button"
         onClick={() => onSelect(item.id)}
-        className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs ${active ? "text-fg" : "text-muted"}`}
+        className={`vela-nav-mobile flex min-h-14 flex-col items-center justify-center gap-1 text-xs ${active ? "vela-nav-active text-fg" : "text-muted"}`}
         aria-current={active ? "page" : undefined}
       >
         <Icon className="size-5" />
@@ -211,7 +211,7 @@ function NavButton({
     <button
       type="button"
       onClick={() => onSelect(item.id)}
-      className={`flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium ${active ? "bg-raised text-fg" : "text-muted"}`}
+      className={`vela-nav-item flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium ${active ? "vela-nav-active bg-raised text-fg" : "text-muted"}`}
       aria-current={active ? "page" : undefined}
     >
       <Icon className="size-4" />
