@@ -97,9 +97,9 @@ async function makeDarkReplacement(file: File) {
   }
 }
 
-export function VelaStudio() {
+export function VelaStudio({ embedded = false, initialTab = "appearance" }: { embedded?: boolean; initialTab?: StudioTab }) {
   const initial = useMemo(readPreferences, []);
-  const [active, setActive] = useState<StudioTab>("appearance");
+  const [active, setActive] = useState<StudioTab>(initialTab);
   const [theme, setTheme] = useState<Theme>(initial.theme ?? "midnight");
   const [accent, setAccent] = useState<Accent>(initial.accent ?? "ember");
   const [texture, setTexture] = useState<Texture>(initial.texture ?? "aurora");
@@ -169,18 +169,20 @@ export function VelaStudio() {
 
   return (
     <section className="px-4 py-5 md:px-8 md:py-8">
-      <header className="studio-hero relative overflow-hidden rounded-3xl border border-line p-5 md:p-7">
-        <div className="relative z-10 max-w-xl">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent"><Sparkles className="size-4" /> Vela Studio</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">Make Vela yours.</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted">Creator tools for textures and skyboxes, plus Android display shortcuts. Exported assets are for experiences you own; Vela does not replace Roblox's protected client files.</p>
-        </div>
-        <div className="studio-orb pointer-events-none absolute -right-12 -top-20 size-64 rounded-full" />
-      </header>
-      <nav className="studio-tabs mt-5 flex gap-2 overflow-x-auto pb-1" aria-label="Studio sections">
-        {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => setActive(id)} className={`studio-tab ${active === id ? "studio-tab-active" : ""}`} aria-pressed={active === id}><Icon className="size-4" /><span>{label}</span></button>)}
-      </nav>
-      <div key={active} className="studio-panel mt-4">
+      {!embedded && <>
+        <header className="studio-hero relative overflow-hidden rounded-3xl border border-line p-5 md:p-7">
+          <div className="relative z-10 max-w-xl">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent"><Sparkles className="size-4" /> Vela Studio</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">Make Vela yours.</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Creator tools for textures and skyboxes, plus Android display shortcuts. Exported assets are for experiences you own; Vela does not replace Roblox's protected client files.</p>
+          </div>
+          <div className="studio-orb pointer-events-none absolute -right-12 -top-20 size-64 rounded-full" />
+        </header>
+        <nav className="studio-tabs mt-5 flex gap-2 overflow-x-auto pb-1" aria-label="Studio sections">
+          {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => setActive(id)} className={`studio-tab ${active === id ? "studio-tab-active" : ""}`} aria-pressed={active === id}><Icon className="size-4" /><span>{label}</span></button>)}
+        </nav>
+      </>}
+      <div key={active} className={embedded ? "studio-panel" : "studio-panel mt-4"}>
         {active === "appearance" && (
           <div className="grid gap-4 lg:grid-cols-[1.1fr_.9fr]">
             <article className="studio-card">
