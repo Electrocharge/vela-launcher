@@ -173,7 +173,7 @@ export function LauncherApp() {
               <p className="text-sm font-medium">AI assistance</p>
               <p className="mt-1 text-xs leading-relaxed text-muted">This project was assisted by ChatGPT.</p>
             </div>
-            <button type="button" disabled={!creditsReady} onClick={() => setShowCredits(false)} className="mt-5 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-ink transition-all active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-45">{creditsReady ? "Let’s go!" : `Please wait ${creditsCountdown} seconds…`}</button>
+            <button type="button" disabled={!creditsReady} onClick={() => setShowCredits(false)} className="mt-5 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-ink transition-all active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-45">{creditsReady ? "Let’s go!" : `Please wait ${creditsCountdown} seconds${".".repeat(creditsCountdown)}`}</button>
           </div>
         </section>
       </div>
