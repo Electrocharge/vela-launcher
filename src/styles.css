@@ -195,3 +195,16 @@
 @media (prefers-reduced-motion: reduce) {
   .vela-menu-drop, .vela-splash-enter, .vela-splash-exit { animation-duration: .01ms !important; }
 }
+
+/* Cinematic post-intro credits dialog. */
+.vela-credits-backdrop { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; padding: 1.25rem; background: rgba(3, 5, 12, .76); backdrop-filter: blur(14px); animation: vela-credits-backdrop-in 420ms ease both; }
+.vela-credits-card { position: relative; width: min(100%, 28rem); overflow: hidden; padding: 1.5rem; border: 1px solid color-mix(in oklab, var(--color-accent) 35%, var(--color-line)); border-radius: 1.5rem; background: linear-gradient(145deg, color-mix(in oklab, var(--color-panel) 96%, var(--color-accent) 4%), var(--color-ink)); box-shadow: 0 28px 100px rgba(0,0,0,.55); animation: vela-credits-card-in 560ms cubic-bezier(.16,.84,.24,1) both; }
+.vela-credits-glow { position: absolute; width: 15rem; height: 15rem; right: -7rem; top: -9rem; border-radius: 999px; background: var(--color-accent); opacity: .16; filter: blur(55px); pointer-events: none; }
+.vela-credit-link { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1rem; border: 1px solid var(--color-line); border-radius: .9rem; background: color-mix(in oklab, var(--color-panel) 82%, transparent); transition: border-color 180ms, transform 180ms, background 180ms; }
+.vela-credit-link:hover { border-color: var(--color-accent); background: var(--color-raised); transform: translateY(-1px); }
+.vela-credit-link strong, .vela-credit-link small { display: block; }
+.vela-credit-link strong { font-size: .9rem; font-weight: 650; }
+.vela-credit-link small { margin-top: .2rem; color: var(--color-muted); font-size: .72rem; line-height: 1.4; }
+@keyframes vela-credits-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vela-credits-card-in { from { opacity: 0; transform: translateY(22px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .vela-credits-backdrop, .vela-credits-card { animation-duration: .01ms !important; } }
