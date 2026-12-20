@@ -1,6 +1,21 @@
 import { registerPlugin } from "@capacitor/core";
 
-export type ImportedArchive = {\n  fileName: string;\n  manifestFound: boolean;\n  manifestError?: string;\n  packageName?: string;\n  versionName?: string;\n  versionCode?: string;\n  appName?: string;\n  minSdkVersion?: string;\n  targetSdkVersion?: string;\n  iconPath?: string;\n  iconFound: boolean;\n  iconDataUrl?: string;\n};\n\nexport type ImportedApk = {
+export type ImportedArchive = {
+  fileName: string;
+  manifestFound: boolean;
+  manifestError?: string;
+  packageName?: string;
+  versionName?: string;
+  versionCode?: string;
+  appName?: string;
+  minSdkVersion?: string;
+  targetSdkVersion?: string;
+  iconPath?: string;
+  iconFound: boolean;
+  iconDataUrl?: string;
+};
+
+export type ImportedApk = {
   fileName: string;
   sizeBytes?: number;
   readable: boolean;
