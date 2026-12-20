@@ -33,6 +33,12 @@ const ALLOWED_FLAGS: Record<string, "boolean" | "number"> = {
   FFlagDebugGraphicsPreferOpenGL: "boolean",
   FIntGrassMovementReducedMotionFactor: "number",
 };
+type FlagGroup = "all" | "graphics" | "performance" | "display";
+const getFlagGroup = (key: string): Exclude<FlagGroup, "all"> => {
+  if (/Texture|CSG|Graphics|Sky|Voxel|Grass|FRM/i.test(key)) return "graphics";
+  if (/DPI|Fullscreen|AltEnter/i.test(key)) return "display";
+  return "performance";
+};
 const validFlagKey = (key: string) => Object.hasOwn(ALLOWED_FLAGS, key);
 const isFlagValue = (key: string, value: unknown): value is FlagValue =>
   ALLOWED_FLAGS[key] === "boolean"
@@ -62,6 +68,7 @@ function FFlagEditorContent() {
     } catch { return starter(); }
   });
   const [query, setQuery] = useState("");
+  const [group, setGroup] = useState<FlagGroup>("all");
   const [keyInput, setKeyInput] = useState("");
   const [valueInput, setValueInput] = useState("");
   const [valueType, setValueType] = useState<"string" | "number" | "boolean">("boolean");
@@ -156,7 +163,7 @@ function FFlagEditorContent() {
   const updateActive = (patch: Partial<Profile>) => setData(current => ({
     ...current, profiles: current.profiles.map(p => p.id === active.id ? { ...p, ...patch, updatedAt: Date.now() } : p),
   }));
-  const visibleFlags = useMemo(() => active.flags.filter(flag => flag.key.toLowerCase().includes(query.trim().toLowerCase())).sort((a, b) => a.key.localeCompare(b.key)), [active.flags, query]);
+  const visibleFlags = useMemo(() => active.flags.filter(flag => flag.key.toLowerCase().includes(query.trim().toLowerCase()) && (group === "all" || getFlagGroup(flag.key) === group)).sort((a, b) => a.key.localeCompare(b.key)), [active.flags, query, group]);
 
   const addFlag = () => {
     const key = keyInput.trim();
@@ -247,7 +254,12 @@ function FFlagEditorContent() {
             </div>
             <button onClick={addFlag} className="mt-3 w-full rounded-xl bg-accent px-4 py-3 font-semibold text-accent-ink"><Plus className="mr-1 inline size-4" />Add flag</button>
           </div>
-          <div className="mt-5 flex items-center gap-2 rounded-xl border border-line bg-ink px-3"><Search className="size-4 text-muted" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search flags..." aria-label="Search flags" className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none" /></div>
+          <div className="mt-5 grid gap-2 sm:grid-cols-[1fr_150px]">
+            <div className="flex items-center gap-2 rounded-xl border border-line bg-ink px-3"><Search className="size-4 text-muted" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search flags..." aria-label="Search flags" className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none" /></div>
+            <select value={group} onChange={e => setGroup(e.target.value as FlagGroup)} aria-label="Filter flag category" className="rounded-xl border border-line bg-ink px-3 py-3 text-sm">
+              <option value="all">All categories</option><option value="graphics">Graphics</option><option value="performance">Performance</option><option value="display">Display</option>
+            </select>
+          </div>
           <div className="mt-3 space-y-2">
             {visibleFlags.length === 0 ? <p className="rounded-xl border border-dashed border-line px-3 py-8 text-center text-sm text-muted">{active.flags.length ? "No flags match your search." : "This profile is empty. Add a flag or import a JSON file."}</p> : visibleFlags.map(flag => {
               const type = typeof flag.value;
