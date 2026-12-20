@@ -43,7 +43,7 @@ import {
   ToggleRow,
 } from "@/components/launcher/chrome";
 
-type Tab = "fflags" | "instances" | "builds" | "profiles" | "places" | "setup" | "import";
+type Tab = "fflags" | "instances" | "setup" | "import";
 
 const TABS: { id: Tab; label: string; icon: typeof Boxes }[] = [
   { id: "instances", label: "Launch", icon: Play },
