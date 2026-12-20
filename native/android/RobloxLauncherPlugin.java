@@ -3,6 +3,8 @@ package app.vela.launcher;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -35,6 +37,31 @@ public class RobloxLauncherPlugin extends Plugin {
             return;
         }
         call.resolve(result);
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            intent.setData(Uri.parse("package:" + ROBLOX_PACKAGE));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception exception) {
+            call.reject("Unable to open Roblox app settings: " + exception.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void openDisplaySettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_DISPLAY_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception exception) {
+            call.reject("Unable to open Android display settings: " + exception.getMessage());
+        }
     }
 
     @PluginMethod
