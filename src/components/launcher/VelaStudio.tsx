@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Aperture,
   Check,
-  ChevronRight,
   CloudSun,
   Gauge,
   ImagePlus,
@@ -71,6 +69,7 @@ export function VelaStudio() {
     root.dataset.velaTexture = texture;
     root.style.setProperty("--vela-accent", accents[accent]);
     root.style.setProperty("--color-accent", accents[accent]);
+    root.style.setProperty("--color-accent-ink", "#08090c");
     root.classList.toggle("vela-reduce-motion", reduceMotion);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, accent, texture, reduceMotion }));
