@@ -195,7 +195,14 @@ function InstancesView() {
         <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Launch Roblox</h1>
         <p className="mt-2 max-w-xl text-sm text-muted">Vela checks for and launches the official Roblox app already installed on this device. It does not clone, repackage, downgrade, or run a second Roblox client.</p>
       </header>
-      <article className="mt-6 max-w-2xl rounded-2xl border border-line bg-panel p-4">
+      <aside className="mt-5 max-w-2xl rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
+        <h2 className="font-semibold text-amber-100">Important: imported archives are inspection-only</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          Files selected in APK Import are checked for metadata but are not installed or used by this launch button.
+          Launching here always opens the official Roblox app already installed on Android.
+        </p>
+      </aside>
+      <article className="mt-4 max-w-2xl rounded-2xl border border-line bg-panel p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Roblox for Android</h2>
