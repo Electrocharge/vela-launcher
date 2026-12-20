@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { RobloxLauncher } from "@/lib/roblox";
+import { ShizukuBridge, type ShizukuStatus } from "@/lib/shizuku";
 import {
   Boxes,
   CircleUserRound,
@@ -156,6 +157,9 @@ function InstancesView() {
   const [status, setStatus] = useState<{ installed: boolean; packageName: string; versionName: string | null; versionCode: number | null; appLabel: string | null } | null>(null);
   const [checking, setChecking] = useState(true);
   const [launching, setLaunching] = useState(false);
+  const [fflagBusy, setFflagBusy] = useState(false);
+  const [shizukuStatus, setShizukuStatus] = useState<ShizukuStatus | null>(null);
+  const [fflagMessage, setFflagMessage] = useState("");
   const [error, setError] = useState("");
 
   const refreshStatus = async () => {
@@ -172,7 +176,58 @@ function InstancesView() {
     }
   };
 
-  useEffect(() => { void refreshStatus(); }, []);
+  useEffect(() => {
+    void refreshStatus();
+    void ShizukuBridge.getStatus().then(setShizukuStatus).catch(() => setShizukuStatus(null));
+  }, []);
+
+  const refreshFflagStatus = async () => {
+    try { setShizukuStatus(await ShizukuBridge.getStatus()); }
+    catch { setShizukuStatus(null); }
+  };
+
+  const getActiveFflagJson = () => {
+    const raw = localStorage.getItem("vela-fflags-editor-v1");
+    if (!raw) throw new Error("No saved FFlag profile was found. Open FFlags and save a profile first.");
+    const saved = JSON.parse(raw) as { activeId?: string; profiles?: Array<{ id: string; flags: Array<{ key: string; value: string | number | boolean }> }> };
+    const profile = saved.profiles?.find(item => item.id === saved.activeId);
+    if (!profile || !Array.isArray(profile.flags) || profile.flags.length === 0) throw new Error("The active FFlag profile is empty. Add flags before launching with FFlags.");
+    return JSON.stringify(Object.fromEntries(profile.flags.map(flag => [flag.key, flag.value])), null, 2);
+  };
+
+  const launchWithFflags = async () => {
+    if (fflagBusy || !status?.installed) return;
+    setFflagBusy(true); setError(""); setFflagMessage("");
+    try {
+      const current = await ShizukuBridge.getStatus();
+      setShizukuStatus(current);
+      if (!current.permissionGranted) throw new Error(current.running ? "Grant Vela Shizuku permission in the FFlags editor first." : "Start Shizuku, then connect it in the FFlags editor.");
+      const json = getActiveFflagJson();
+      const result = await ShizukuBridge.stageAndRestart({ json });
+      setFflagMessage(result.message);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setFflagBusy(false);
+      await refreshFflagStatus();
+    }
+  };
+
+  const removeFflags = async () => {
+    setFflagBusy(true); setError(""); setFflagMessage("");
+    try {
+      const current = await ShizukuBridge.getStatus();
+      setShizukuStatus(current);
+      if (!current.permissionGranted) throw new Error("Connect Shizuku and grant Vela permission in the FFlags editor first.");
+      const result = await ShizukuBridge.clearStagedConfig();
+      setFflagMessage(result.removed ? "Staged FFlags file removed. Roblox has not been modified." : "No staged FFlags file was removed.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setFflagBusy(false);
+      await refreshFflagStatus();
+    }
+  };
 
   const launchOfficialRoblox = async () => {
     if (launching || !status?.installed) return;
@@ -229,6 +284,19 @@ function InstancesView() {
           </button>
         </div>
         {error ? <p role="alert" className="mt-4 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-200">{error}</p> : null}
+      </article>
+      <article className="mt-4 max-w-2xl rounded-2xl border border-line bg-panel p-4">
+        <div className="flex items-center gap-2"><SlidersHorizontal className="size-5 text-accent" /><div><h2 className="text-lg font-semibold">FFlags</h2><p className="text-xs text-muted">Use the active saved FFlag profile</p></div></div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" className={primaryBtn} onClick={() => void launchWithFflags()} disabled={checking || fflagBusy || !status?.installed}>
+            <Play className="size-4" />{fflagBusy ? "Working…" : "Launch with FFlags"}
+          </button>
+          <button type="button" className={ghostBtn} onClick={() => void removeFflags()} disabled={fflagBusy || !shizukuStatus?.permissionGranted}>
+            <Trash2 className="size-4" />Remove FFlags
+          </button>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-muted">Requires Shizuku to be running with Vela permission. Connect it in the FFlags editor first. Removing FFlags only removes Vela's staged file; it does not change Roblox's private app data.</p>
+        {fflagMessage ? <p role="status" className="mt-3 rounded-xl border border-line bg-ink p-3 text-sm text-muted">{fflagMessage}</p> : null}
       </article>
       <aside className="mt-4 max-w-2xl rounded-2xl border border-line bg-raised p-4">
         <h3 className="font-semibold">About Vela profiles</h3>
