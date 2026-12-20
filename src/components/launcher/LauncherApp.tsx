@@ -66,11 +66,13 @@ export function LauncherApp() {
   const [tab, setTab] = useState<Tab>("instances");
   const [menuVisible, setMenuVisible] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
+  const [showCredits, setShowCredits] = useState(false);
 
   useEffect(() => {
     const reveal = window.setTimeout(() => setMenuVisible(true), 1650);
     const remove = window.setTimeout(() => setShowSplash(false), 2250);
-    return () => { window.clearTimeout(reveal); window.clearTimeout(remove); };
+    const credits = window.setTimeout(() => setShowCredits(true), 2700);
+    return () => { window.clearTimeout(reveal); window.clearTimeout(remove); window.clearTimeout(credits); };
   }, []);
 
   if (running) return <ClientOverlay />;
@@ -130,6 +132,31 @@ export function LauncherApp() {
           alt="Vela logo splash"
           className="vela-splash-logo"
         />
+      </div>
+    ) : null}
+    {showCredits && !showSplash ? (
+      <div className="vela-credits-backdrop" role="presentation">
+        <section className="vela-credits-card" role="dialog" aria-modal="true" aria-labelledby="vela-credits-title">
+          <div className="vela-credits-glow" />
+          <div className="relative">
+            <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-accent">The people behind Vela</p>
+            <h2 id="vela-credits-title" className="mt-2 text-2xl font-semibold tracking-tight">Credits</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Built with inspiration, open-source work, and a little help along the way.</p>
+            <div className="mt-5 space-y-3">
+              <a className="vela-credit-link" href="https://github.com/chardxDev/FastStrap" target="_blank" rel="noopener noreferrer">
+                <span><strong>FastStrap</strong><small>For inspiration and the FastFlag workflow reference</small></span><span aria-hidden="true">↗</span>
+              </a>
+              <a className="vela-credit-link" href="https://github.com/Electrocharge" target="_blank" rel="noopener noreferrer">
+                <span><strong>Electrocharge</strong><small>Vela creator · GitHub profile</small></span><span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <div className="mt-4 rounded-xl border border-line bg-ink/70 p-3">
+              <p className="text-sm font-medium">AI assistance</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">This project was assisted by ChatGPT.</p>
+            </div>
+            <button type="button" onClick={() => setShowCredits(false)} className="mt-5 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-ink transition-transform active:scale-[.98]">Let’s go</button>
+          </div>
+        </section>
       </div>
     ) : null}
     </>
