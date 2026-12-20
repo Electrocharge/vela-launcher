@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(RobloxLauncherPlugin.class);
         registerPlugin(ApkInspectorPlugin.class);
+        registerPlugin(ShizukuBridgePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
