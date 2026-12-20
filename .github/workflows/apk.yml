@@ -134,3 +134,5 @@ jobs:
           target_commitish: ${{ github.sha }}
           body_path: RELEASE_NOTES.md
           files: android/app/build/outputs/apk/release/*.apk
+
+# Release branch trigger for v0.1.0
