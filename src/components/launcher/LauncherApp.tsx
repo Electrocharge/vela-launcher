@@ -170,6 +170,9 @@ export function LauncherApp() {
               <a className="vela-credit-link" href="https://github.com/Electrocharge" target="_blank" rel="noopener noreferrer">
                 <span><strong>Electrocharge</strong><small>Vela creator · GitHub profile</small></span><span aria-hidden="true">↗</span>
               </a>
+              <div className="vela-credit-link">
+                <span><strong>LeviLauncher for Android</strong><small>Inspired Electrocharge to start creating apps for Android, helping set the journey toward Vela in motion.</small></span>
+              </div>
             </div>
             <div className="mt-4 rounded-xl border border-line bg-ink/70 p-3">
               <p className="text-sm font-medium">AI assistance</p>
