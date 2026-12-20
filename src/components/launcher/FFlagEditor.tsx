@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Download, FileUp, Plus, Search, SlidersHorizontal, Trash2, Check, AlertTriangle, ShieldCheck, RefreshCw } from "lucide-react";
 import { ShizukuBridge, type ShizukuStatus } from "@/lib/shizuku";
 
@@ -50,7 +50,7 @@ function parseImport(raw: unknown): Flag[] {
   });
 }
 
-export function FFlagEditor() {
+function FFlagEditorContent() {
   const [data, setData] = useState<SavedData>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -144,7 +144,13 @@ export function FFlagEditor() {
     }
   };
 
-  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }, [data]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      setNotice("Profile storage is unavailable right now. Changes remain available until Vela closes; check Android app storage settings.");
+    }
+  }, [data]);
 
   const active = data.profiles.find(p => p.id === data.activeId) ?? data.profiles[0];
   const updateActive = (patch: Partial<Profile>) => setData(current => ({
@@ -305,4 +311,33 @@ export function FFlagEditor() {
       </div>
     </section>
   );
+}
+
+
+class FFlagEditorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
+  state = { error: null as string | null };
+
+  static getDerivedStateFromError(error: unknown) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <section className="px-4 py-8 md:px-8" role="alert">
+          <div className="mx-auto max-w-xl rounded-2xl border border-red-500/30 bg-red-500/5 p-5">
+            <h1 className="text-xl font-semibold">FFlag Editor couldn't open</h1>
+            <p className="mt-2 text-sm text-muted">Vela caught an error instead of leaving this page blank. Please report this message.</p>
+            <pre className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-ink p-3 text-xs">{this.state.error}</pre>
+            <button type="button" className="mt-4 rounded-xl border border-line px-4 py-2 text-sm" onClick={() => this.setState({ error: null })}>Try again</button>
+          </div>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function FFlagEditor() {
+  return <FFlagEditorBoundary><FFlagEditorContent /></FFlagEditorBoundary>;
 }
