@@ -68,6 +68,7 @@ export function LauncherApp() {
   const [showSplash, setShowSplash] = useState(true);
   const [showCredits, setShowCredits] = useState(false);
   const [creditsReady, setCreditsReady] = useState(false);
+  const [creditsCountdown, setCreditsCountdown] = useState(5);
 
   useEffect(() => {
     const reveal = window.setTimeout(() => setMenuVisible(true), 1650);
@@ -79,8 +80,18 @@ export function LauncherApp() {
   useEffect(() => {
     if (!showCredits) return;
     setCreditsReady(false);
-    const unlock = window.setTimeout(() => setCreditsReady(true), 5000);
-    return () => window.clearTimeout(unlock);
+    setCreditsCountdown(5);
+    const startedAt = Date.now();
+    const tick = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      const remaining = Math.max(0, 5 - elapsed);
+      setCreditsCountdown(remaining);
+      if (remaining === 0) {
+        setCreditsReady(true);
+        window.clearInterval(tick);
+      }
+    }, 100);
+    return () => window.clearInterval(tick);
   }, [showCredits]);
 
   if (running) return <ClientOverlay />;
@@ -162,7 +173,7 @@ export function LauncherApp() {
               <p className="text-sm font-medium">AI assistance</p>
               <p className="mt-1 text-xs leading-relaxed text-muted">This project was assisted by ChatGPT.</p>
             </div>
-            <button type="button" disabled={!creditsReady} onClick={() => setShowCredits(false)} className="mt-5 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-ink transition-all active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-45">{creditsReady ? "Let’s go!" : "Please wait 5 seconds…"}</button>
+            <button type="button" disabled={!creditsReady} onClick={() => setShowCredits(false)} className="mt-5 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-ink transition-all active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-45">{creditsReady ? "Let’s go!" : `Please wait ${creditsCountdown} seconds…`}</button>
           </div>
         </section>
       </div>
