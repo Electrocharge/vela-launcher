@@ -11,6 +11,8 @@ export type RobloxInstallStatus = {
 type RobloxLauncherPlugin = {
   launch(): Promise<void>;
   getStatus(): Promise<RobloxInstallStatus>;
+  openAppSettings(): Promise<void>;
+  openDisplaySettings(): Promise<void>;
 };
 
 export const RobloxLauncher = registerPlugin<RobloxLauncherPlugin>("RobloxLauncher");
