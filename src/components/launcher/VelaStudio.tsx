@@ -103,8 +103,7 @@ export function VelaStudio() {
 
   useEffect(() => () => {
     if (skyboxUrl) URL.revokeObjectURL(skyboxUrl);
-    Object.values(skyFaces).forEach(face => { if (face?.url) URL.revokeObjectURL(face.url); });
-  }, [skyboxUrl, skyFaces]);
+  }, [skyboxUrl]);
 
   const pickSkybox = (file?: File) => {
     if (!file || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) return;
