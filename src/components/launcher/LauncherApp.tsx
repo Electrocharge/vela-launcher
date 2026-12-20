@@ -74,7 +74,7 @@ export function LauncherApp() {
             <Mark className="size-9" />
             <div>
               <p className="font-semibold leading-none">Vela</p>
-              <p className="mt-1 text-xs text-muted">FFlag configuration</p>
+              <p className="mt-1 text-xs text-muted">Roblox companion</p>
             </div>
           </div>
           <nav className="mt-8 flex flex-1 flex-col gap-1">
