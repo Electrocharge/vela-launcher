@@ -30,7 +30,7 @@ import {
 } from "@/lib/launcher/format";
 import { useLauncher } from "@/lib/launcher/store";
 import { ClientOverlay } from "@/components/launcher/ClientSession";
-import { FFlagEditor } from "@/components/launcher/FFlagEditor";
+import { RobloxEditor } from "@/components/launcher/RobloxEditor";
 import { ApkImportView } from "@/components/launcher/ApkImportView";
 import { VelaStudio } from "@/components/launcher/VelaStudio";
 import {
@@ -96,7 +96,7 @@ export function LauncherApp() {
             </div>
           </header>
           <main key={tab} className="page-transition">
-            {tab === "fflags" ? <FFlagEditor /> : null}
+            {tab === "fflags" ? <RobloxEditor /> : null}
             {tab === "instances" ? <InstancesView /> : null}
             {tab === "builds" ? <BuildsView onCreated={() => setTab("instances")} /> : null}
             {tab === "profiles" ? <ProfilesView /> : null}
