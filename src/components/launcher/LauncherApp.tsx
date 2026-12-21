@@ -174,6 +174,10 @@ export function LauncherApp() {
                 <span><strong>LeviLauncher for Android</strong><small>Inspired me to start creating apps for Android, helping set the journey toward Vela in motion.</small></span>
               </div>
             </div>
+            <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+              <p className="text-sm font-semibold text-amber-300">⚠️ Roblox account & moderation disclaimer</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">Roblox controls its own moderation. Vela cannot guarantee protection from warnings, suspensions, or bans. Use Vela and any FFlags or settings at your own risk, and follow Roblox's rules. To the fullest extent permitted by applicable law, Vela's developers are not responsible for Roblox account restrictions or loss of access resulting from your use of Vela or settings you choose to apply.</p>
+            </div>
             <div className="mt-4 rounded-xl border border-line bg-ink/70 p-3">
               <p className="text-sm font-medium">AI assistance</p>
               <p className="mt-1 text-xs leading-relaxed text-muted">This project was assisted by ChatGPT.</p>
