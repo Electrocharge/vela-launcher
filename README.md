@@ -44,6 +44,10 @@ Vela is an Android companion for Roblox configuration profiles, creator-asset pr
 - 🎬 Cinematic startup artwork and post-startup credits dialog.
 - 💌 Credits acknowledge the projects and people that helped inspire and shape Vela.
 
+## 🛡️ Roblox moderation & account responsibility
+
+Roblox controls its own moderation and account-enforcement decisions. Vela cannot predict, prevent, reverse, or guarantee protection from warnings, suspensions, bans, or other moderation actions. Using Vela, editing or staging FFlags, or changing related settings is at your own risk. You are responsible for the settings you choose to use and for complying with Roblox's Terms of Use and Community Standards. To the fullest extent permitted by applicable law, Vela's developers are not responsible for Roblox account restrictions or loss of access arising from your use of Vela or settings you choose to apply.
+
 ## ⚠️ Important Limitations
 - Vela launches the **official Roblox Android app**; it does not host Roblox or create an alternate Roblox runtime.
 - Shizuku staging is experimental. `/data/local/tmp/ClientAppSettings.json` is **not Roblox's private configuration directory**, and Roblox may ignore it.
