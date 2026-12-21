@@ -48,6 +48,10 @@ Vela is an Android companion for managing Roblox configuration profiles, prepari
 
 ---
 
+## 🛡️ ROBLOX MODERATION & ACCOUNT RESPONSIBILITY
+
+Roblox independently controls its moderation and account-enforcement decisions. Vela cannot predict, prevent, reverse, or guarantee protection from warnings, suspensions, bans, or other moderation actions. Use of Vela, FFlag editing or staging, and related settings is at your own risk. You are responsible for the settings you choose and for following Roblox's Terms of Use and Community Standards. To the fullest extent permitted by applicable law, Vela's developers are not responsible for Roblox account restrictions or loss of access arising from your use of Vela or settings you choose to apply.
+
 ## ⚠️ IMPORTANT NOTES
 - Vela launches the **official Roblox Android app**; it does not host Roblox in its own activity or provide an alternate Roblox runtime.
 - FFlag staging is experimental. `/data/local/tmp/ClientAppSettings.json` is **not Roblox's private configuration directory**, and Roblox may ignore it.
