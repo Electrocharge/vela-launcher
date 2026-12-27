@@ -1,7 +1,39 @@
-# 🌌 VELA v0.1.0
+# 🌌 VELA v0.2.0
 ### Your Roblox companion. Your profiles. Your creative toolkit.
 
 Vela is an Android companion for managing Roblox configuration profiles, preparing creator assets, launching the official Roblox app, and inspecting APK metadata — wrapped in a customizable interface.
+
+This release carries forward the original Vela feature set and adds the mobile side-navigation redesign, expanded credits and attribution, licensing files, and clearer Roblox moderation/account-responsibility notices.
+
+---
+
+## 🆕 WHAT'S NEW IN v0.2.0
+
+### 🧭 Mobile side navigation
+- Replaced the fixed bottom tab bar on mobile with a **three-line hamburger menu** in the top app bar.
+- Tap the menu to open a left-side navigation drawer containing Launch, Roblox Editor, Customize, and APK Import.
+- Selecting a destination automatically closes the drawer.
+- Added a close control and backdrop dismissal.
+- Desktop navigation remains a persistent sidebar.
+
+### 💌 Startup credits & acknowledgements
+- Added a post-startup Credits dialog after the cinematic intro.
+- Added a five-second countdown before the “Let's go!” button becomes available.
+- Credits acknowledge **LeviLauncher for Android** as the inspiration that encouraged the creator to start making Android apps.
+- Includes FastStrap workflow inspiration, the creator's GitHub profile, and ChatGPT development assistance.
+
+### 🛡️ Roblox moderation & account-responsibility notice
+- Added an explicit warning that Vela cannot guarantee protection from Roblox warnings, suspensions, bans, or other moderation actions.
+- Explains that Roblox independently controls moderation and enforcement.
+- States that users are responsible for their chosen settings and for complying with Roblox's rules.
+- Clarifies that Vela's developers are not responsible for Roblox account restrictions or loss of access arising from use of Vela or settings users choose to apply, to the fullest extent permitted by applicable law.
+- This notice does not guarantee any legal outcome or override applicable consumer-protection law.
+
+### 📜 Open-source licence & attribution
+- Added the **Apache License 2.0** as the project's open-source licence.
+- Added a `NOTICE` file identifying Vela, its repository, licence, and project independence.
+- Redistributors must follow the licence's requirements, including retaining applicable notices and providing the licence text.
+- Apache 2.0 does not itself require a specific in-app credit screen in every derivative.
 
 ---
 
@@ -41,29 +73,30 @@ Vela is an Android companion for managing Roblox configuration profiles, prepari
 - 🛡️ Imported APKs are not installed, executed, patched, modified, or re-signed.
 
 ## 💫 INTERFACE & EXPERIENCE
-- 📱 Responsive mobile bottom navigation and desktop sidebar.
+- 📱 Responsive desktop sidebar and mobile hamburger navigation with a slide-out side drawer.
 - 🪄 Refined navigation states, editor tabs, focus feedback, and page transitions.
 - 🎬 Cinematic startup artwork.
-- 💌 Post-startup credits dialog with links to FastStrap and the creator's GitHub profile, plus acknowledgement of ChatGPT assistance.
+- 💌 Post-startup credits dialog with a five-second countdown and project acknowledgements.
 
 ---
 
-## 🛡️ ROBLOX MODERATION & ACCOUNT RESPONSIBILITY
-
-Roblox independently controls its moderation and account-enforcement decisions. Vela cannot predict, prevent, reverse, or guarantee protection from warnings, suspensions, bans, or other moderation actions. Use of Vela, FFlag editing or staging, and related settings is at your own risk. You are responsible for the settings you choose and for following Roblox's Terms of Use and Community Standards. To the fullest extent permitted by applicable law, Vela's developers are not responsible for Roblox account restrictions or loss of access arising from your use of Vela or settings you choose to apply.
-
-## ⚠️ IMPORTANT NOTES
+## ⚠️ IMPORTANT NOTES & LIMITATIONS
 - Vela launches the **official Roblox Android app**; it does not host Roblox in its own activity or provide an alternate Roblox runtime.
 - FFlag staging is experimental. `/data/local/tmp/ClientAppSettings.json` is **not Roblox's private configuration directory**, and Roblox may ignore it.
 - Featured flags are suggestions, not confirmation that Roblox currently allowlists or supports them on Android.
 - Texture and skybox tools export creator assets. They do not replace protected Roblox client textures or automatically modify live experiences.
 - Screen Stretch and resolution controls are previews. Android provides no supported Vela API to change only Roblox's in-experience render resolution.
 - The in-app boot, join, and place-session experience is simulated Vela UI, not a second Roblox runtime.
+- Shizuku capabilities depend on the Android version, Shizuku setup, and granted privilege level. It does not automatically grant access to Roblox's private app data.
 
-### 🙌 Credits
-Vela was developed with assistance from ChatGPT. The FastStrap project is credited as inspiration for the FFlag workflow; Vela is a separate project.
+## 🙌 CREDITS
+Vela was developed with assistance from ChatGPT. **LeviLauncher for Android inspired Electrocharge to start creating apps for Android**, and played an important part in the journey that led to Vela. FastStrap is credited as inspiration for the FFlag workflow; Vela is a separate project.
 
-- 🔗 FastStrap: https://github.com/chardxDev/FastStrap
-- 👤 Creator: https://github.com/Electrocharge
+- 📱 **LeviLauncher for Android** — inspiration to begin Android app development.
+- 🔗 **FastStrap** — https://github.com/chardxDev/FastStrap
+- 👤 **Creator GitHub profile** — https://github.com/Electrocharge
+- 🤖 **ChatGPT** — development assistance.
 
-**Thanks for checking out Vela v0.1.0!** 💜
+---
+
+**Thanks for checking out Vela v0.2.0!** 💜
