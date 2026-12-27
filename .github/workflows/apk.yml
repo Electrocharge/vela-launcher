@@ -37,7 +37,7 @@ jobs:
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
           source, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>2", source, count=1)
-          source, name_count = re.subn(r"""(versionName\s+)[\\\"'][^\\\"']+[\\\"']""", lambda match: match.group(1) + '"' + version + '"', source, count=1)
+          source, name_count = re.subn(r"(?m)^(\s*versionName\s+).*$", lambda match: match.group(1) + '"' + version + '"', source, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName in generated Gradle file.")
           gradle.write_text(source)
