@@ -1,4 +1,4 @@
-# 🌌 Vela v0.1.0
+# 🌌 Vela v0.2.0
 ### Your Roblox companion. Your profiles. Your creative toolkit.
 
 Vela is an Android companion for Roblox configuration profiles, creator-asset preparation, official-app launching, and APK metadata inspection.
@@ -39,10 +39,10 @@ Vela is an Android companion for Roblox configuration profiles, creator-asset pr
 - 🛡️ Imported APKs are not installed, executed, patched, modified, or re-signed.
 
 ## 💫 Interface
-- 📱 Responsive desktop sidebar and mobile bottom navigation.
+- 📱 Responsive desktop sidebar and mobile hamburger navigation with a slide-out side drawer.
 - 🪄 Refined navigation, editor tabs, focus feedback, and animated page transitions.
 - 🎬 Cinematic startup artwork and post-startup credits dialog.
-- 💌 Credits acknowledge the projects and people that helped inspire and shape Vela.
+- 💌 Post-startup credits dialog with a five-second acknowledgement countdown, FastStrap and creator profile links, LeviLauncher for Android inspiration acknowledgement, and ChatGPT development assistance.
 
 ## 🛡️ Roblox moderation & account responsibility
 
@@ -56,6 +56,10 @@ Roblox controls its own moderation and account-enforcement decisions. Vela canno
 - Screen Stretch and resolution controls are previews. Android provides no supported Vela API to change only Roblox's in-experience render resolution.
 - Boot, join, and place-session screens are simulated Vela UI, not a Roblox runtime.
 
+## 📜 Licensing & attribution
+
+Vela is distributed under the **Apache License 2.0**. See [`LICENSE`](LICENSE) for the full terms and [`NOTICE`](NOTICE) for project attribution and notices. Keep applicable licence and attribution notices when redistributing Vela or derivative works, as required by the licence.
+
 ## 🙌 Credits
 Vela was developed with assistance from ChatGPT. **LeviLauncher for Android inspired Electrocharge to start creating apps for Android**, and played an important part in the journey that led to Vela. FastStrap is credited as inspiration for the FFlag workflow; Vela is a separate project.
 
@@ -63,3 +67,8 @@ Vela was developed with assistance from ChatGPT. **LeviLauncher for Android insp
 - 🔗 [FastStrap](https://github.com/chardxDev/FastStrap) — inspiration for the FFlag workflow.
 - 👤 [Creator GitHub profile](https://github.com/Electrocharge)
 - 🤖 **ChatGPT** — development assistance.
+
+
+---
+
+**Vela v0.2.0** — navigation, legal, licensing, attribution, and release-documentation update. 💜
