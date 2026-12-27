@@ -6,7 +6,9 @@ import {
   CircleUserRound,
   Layers,
   Map,
+  Menu,
   Play,
+  X,
   Settings2,
   SlidersHorizontal,
   Shield,
@@ -67,6 +69,7 @@ export function LauncherApp() {
   const running = useLauncher((s) => s.running);
   const [tab, setTab] = useState<Tab>("instances");
   const [menuVisible, setMenuVisible] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [showCredits, setShowCredits] = useState(false);
   const [creditsReady, setCreditsReady] = useState(false);
@@ -120,8 +123,11 @@ export function LauncherApp() {
             Manage Roblox configuration profiles and creator tools.
           </p>
         </aside>
-        <div className="min-w-0 flex-1 pb-20 md:pb-0">
+        <div className="min-w-0 flex-1">
           <header className="vela-mobile-header sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-ink px-4 py-3 md:hidden">
+            <button type="button" onClick={() => setNavOpen(true)} className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg active:scale-95" aria-label="Open navigation" aria-expanded={navOpen} aria-controls="vela-mobile-navigation">
+              <Menu className="size-5" />
+            </button>
             <img src={VELA_LOGO} alt="Vela" className="size-8 shrink-0 rounded-lg object-contain" />
             <div>
               <p className="font-semibold leading-none">Vela</p>
@@ -139,11 +145,26 @@ export function LauncherApp() {
           </main>
         </div>
       </div>
-      <nav className="vela-bottom-nav nav-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-panel md:hidden">
-        {TABS.map((item) => (
-          <NavButton key={item.id} item={item} active={tab === item.id} onSelect={setTab} compact />
-        ))}
-      </nav>
+      {navOpen ? (
+        <div className="fixed inset-0 z-40 md:hidden" role="presentation">
+          <button type="button" className="absolute inset-0 bg-black/60" onClick={() => setNavOpen(false)} aria-label="Close navigation menu" />
+          <aside id="vela-mobile-navigation" className="vela-sidebar absolute inset-y-0 left-0 flex w-[min(19rem,85vw)] flex-col border-r border-line bg-panel px-4 py-5 shadow-2xl" role="dialog" aria-modal="true" aria-label="Navigation menu">
+            <div className="flex items-center justify-between">
+              <div className="vela-brand flex items-center gap-3">
+                <img src={VELA_LOGO} alt="Vela" className="size-9 shrink-0 rounded-lg object-contain" />
+                <div><p className="font-semibold leading-none">Vela</p><p className="mt-1 text-xs text-muted">Roblox companion</p></div>
+              </div>
+              <button type="button" onClick={() => setNavOpen(false)} className="grid size-10 place-items-center rounded-xl border border-line text-muted" aria-label="Close navigation"><X className="size-5" /></button>
+            </div>
+            <nav className="mt-8 flex flex-1 flex-col gap-1">
+              {TABS.map((item) => (
+                <NavButton key={item.id} item={item} active={tab === item.id} onSelect={(next) => { setTab(next); setNavOpen(false); }} />
+              ))}
+            </nav>
+            <p className="px-2 text-xs leading-relaxed text-muted">Manage Roblox configuration profiles and creator tools.</p>
+          </aside>
+        </div>
+      ) : null}
     </div>
     </div>
     {showSplash ? (
